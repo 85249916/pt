@@ -40,6 +40,9 @@
             color: var(--text);
             min-height: 100vh;
             min-height: 100dvh;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+            scroll-behavior: smooth;
         }
 
         /* ========== 主布局 ========== */
@@ -386,6 +389,7 @@
             .main-container {
                 flex-direction: column; height: auto; gap: 0;
                 padding: 8px; min-height: calc(100vh - 56px);
+                overflow: visible;
             }
 
             /* 侧边栏 - 浮层 */
