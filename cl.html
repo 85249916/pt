@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>测量成果处理 - NEO FUTURE</title>
+    <style>
+        :root {
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --gold: #ffb400;
+            --gold-dark: #ff8c00;
+            --dark: #0a0a1a;
+            --darker: #050510;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            width: 100%; height: 100%;
+            overflow: hidden;
+            background: var(--darker);
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        .app {
+            position: relative;
+            width: 100%; max-width: 100%;
+            height: 100vh; height: 100dvh;
+            margin: 0 auto;
+            overflow: hidden;
+            background: radial-gradient(ellipse at 50% 0%, #1a1500 0%, #0a0a10 50%, #040410 100%);
+            padding-top: var(--safe-top);
+            padding-bottom: var(--safe-bottom);
+            display: flex;
+            flex-direction: column;
+        }
+
+        @media (min-width: 768px) {
+            .app { max-width: 900px; box-shadow: 0 0 80px rgba(255, 180, 0, 0.06); }
+        }
+
+        @media (max-width: 767px) {
+            .app { max-width: 430px; box-shadow: 0 0 80px rgba(255, 180, 0, 0.08); }
+        }
+
+        /* 网格背景 */
+        .grid-bg {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 0; opacity: 0.03;
+            background-image:
+                linear-gradient(rgba(255, 180, 0, 0.5) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 180, 0, 0.5) 1px, transparent 1px);
+            background-size: 40px 40px;
+            mask-image: radial-gradient(ellipse at 50% 40%, black 40%, transparent 70%);
+            -webkit-mask-image: radial-gradient(ellipse at 50% 40%, black 40%, transparent 70%);
+        }
+
+        /* 扫描线 */
+        .scanline {
+            position: absolute; top: 0; left: 0; width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(255, 180, 0, 0.12), transparent);
+            animation: scanDown 3s ease-in-out infinite;
+            pointer-events: none; z-index: 2;
+        }
+        @keyframes scanDown {
+            0% { top: 0%; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+
+        /* 内容区 */
+        .content {
+            position: relative; z-index: 1;
+            display: flex; flex-direction: column;
+            height: 100%;
+            padding: 12px 16px;
+            overflow: hidden;
+        }
+
+        @media (min-width: 768px) {
+            .content { padding: 20px 32px; }
+        }
+
+        /* 头部 */
+        .header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 4px 0 10px;
+            flex-shrink: 0;
+        }
+
+        .back-btn {
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 180, 0, 0.3);
+            background: rgba(255, 180, 0, 0.08);
+            color: #ffb400;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.3s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .back-btn:active {
+            background: rgba(255, 180, 0, 0.2);
+            border-color: rgba(255, 180, 0, 0.6);
+            box-shadow: 0 0 20px rgba(255, 180, 0, 0.2);
+        }
+        @media (min-width: 768px) {
+            .back-btn:hover {
+                background: rgba(255, 180, 0, 0.15);
+                border-color: rgba(255, 180, 0, 0.5);
+                box-shadow: 0 0 25px rgba(255, 180, 0, 0.15);
+            }
+        }
+
+        .page-title {
+            font-size: 17px; font-weight: 700;
+            background: linear-gradient(90deg, #ffb400, #ff8c00);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 2px;
+        }
+        @media (min-width: 768px) {
+            .page-title { font-size: 20px; letter-spacing: 3px; }
+        }
+
+        .header-right { width: 36px; }
+
+        /* 上传区域 */
+        .upload-section {
+            flex-shrink: 0;
+            margin-bottom: 10px;
+        }
+
+        .upload-area {
+            width: 100%;
+            padding: 18px;
+            border-radius: 16px;
+            border: 1.5px dashed rgba(255, 180, 0, 0.3);
+            background: linear-gradient(135deg, rgba(255, 180, 0, 0.04), rgba(255, 140, 0, 0.04));
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .upload-area:active, .upload-area.drag-over {
+            border-color: rgba(255, 180, 0, 0.7);
+            background: linear-gradient(135deg, rgba(255, 180, 0, 0.1), rgba(255, 140, 0, 0.1));
+            box-shadow: 0 0 30px rgba(255, 180, 0, 0.1);
+        }
+        @media (min-width: 768px) {
+            .upload-area:hover {
+                border-color: rgba(255, 180, 0, 0.5);
+                background: linear-gradient(135deg, rgba(255, 180, 0, 0.07), rgba(255, 140, 0, 0.07));
+            }
+        }
+
+        .upload-icon { font-size: 32px; margin-bottom: 6px; }
+        .upload-text {
+            font-size: 14px; color: rgba(255, 180, 0, 0.7);
+            letter-spacing: 1px;
+        }
+        .upload-hint {
+            font-size: 11px; color: rgba(255, 255, 255, 0.3);
+            margin-top: 4px;
+        }
+
+        #fileInput { display: none; }
+
+        /* 工具栏 */
+        .toolbar {
+            flex-shrink: 0;
+            display: flex; gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .tool-btn {
+            flex: 1; min-width: 120px;
+            padding: 12px 16px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 180, 0, 0.25);
+            background: linear-gradient(135deg, rgba(255, 180, 0, 0.08), rgba(255, 140, 0, 0.08));
+            color: #ffb400;
+            font-size: 13px; font-weight: 600;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            -webkit-tap-highlight-color: transparent;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        .tool-btn:active {
+            transform: scale(0.96);
+            background: linear-gradient(135deg, rgba(255, 180, 0, 0.18), rgba(255, 140, 0, 0.18));
+            border-color: rgba(255, 180, 0, 0.6);
+            box-shadow: 0 0 25px rgba(255, 180, 0, 0.2);
+        }
+        .tool-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+        @media (min-width: 768px) {
+            .tool-btn { font-size: 14px; padding: 14px 20px; }
+            .tool-btn:hover {
+                background: linear-gradient(135deg, rgba(255, 180, 0, 0.13), rgba(255, 140, 0, 0.13));
+                border-color: rgba(255, 180, 0, 0.45);
+                transform: translateY(-1px);
+                box-shadow: 0 4px 25px rgba(255, 180, 0, 0.15);
+            }
+        }
+
+        .tool-btn .btn-icon { margin-right: 6px; }
+
+        /* 导出按钮 - 绿色强调 */
+        .export-btn {
+            border-color: rgba(0, 230, 118, 0.25);
+            background: linear-gradient(135deg, rgba(0, 230, 118, 0.08), rgba(0, 200, 150, 0.08));
+            color: #00e676;
+        }
+        .export-btn:active {
+            background: linear-gradient(135deg, rgba(0, 230, 118, 0.18), rgba(0, 200, 150, 0.18));
+            border-color: rgba(0, 230, 118, 0.6);
+            box-shadow: 0 0 25px rgba(0, 230, 118, 0.2);
+        }
+        @media (min-width: 768px) {
+            .export-btn:hover {
+                background: linear-gradient(135deg, rgba(0, 230, 118, 0.13), rgba(0, 200, 150, 0.13));
+                border-color: rgba(0, 230, 118, 0.45);
+                box-shadow: 0 4px 25px rgba(0, 230, 118, 0.15);
+            }
+        }
+
+        /* 可编辑单元格 */
+        .table-wrapper td.editable {
+            cursor: text;
+            transition: background 0.2s;
+        }
+        .table-wrapper td.editable:hover {
+            background: rgba(255, 180, 0, 0.08);
+        }
+        .table-wrapper td.editable:focus {
+            outline: 1.5px solid rgba(255, 180, 0, 0.5);
+            background: rgba(255, 180, 0, 0.1);
+            color: #fff;
+            box-shadow: inset 0 0 10px rgba(255, 180, 0, 0.08);
+        }
+
+        .table-wrapper td input.cell-input {
+            width: 100%;
+            min-width: 60px;
+            padding: 4px 6px;
+            border: none;
+            background: transparent;
+            color: #fff;
+            font-size: inherit;
+            font-family: inherit;
+            text-align: center;
+            outline: none;
+        }
+
+        /* 表格容器 */
+        .table-wrapper {
+            flex: 1;
+            overflow: auto;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 180, 0, 0.15);
+            background: rgba(10, 10, 26, 0.6);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .table-wrapper table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .table-wrapper thead {
+            position: sticky; top: 0; z-index: 2;
+        }
+
+        .table-wrapper th {
+            background: linear-gradient(180deg, rgba(255, 180, 0, 0.15), rgba(255, 140, 0, 0.1));
+            color: #ffb400;
+            padding: 10px 12px;
+            text-align: center;
+            font-weight: 600;
+            letter-spacing: 1px;
+            border-bottom: 1px solid rgba(255, 180, 0, 0.2);
+            font-size: 12px;
+        }
+
+        .table-wrapper td {
+            padding: 8px 12px;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.75);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .table-wrapper tr:hover td {
+            background: rgba(255, 180, 0, 0.04);
+        }
+
+        @media (min-width: 768px) {
+            .table-wrapper table { font-size: 13px; }
+            .table-wrapper th { padding: 12px 16px; font-size: 13px; }
+            .table-wrapper td { padding: 10px 16px; }
+        }
+
+        /* 空状态 */
+        .empty-state {
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            height: 100%; min-height: 200px;
+            color: rgba(255, 255, 255, 0.25);
+        }
+        .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.5; }
+        .empty-state .empty-text { font-size: 14px; letter-spacing: 1px; }
+
+        /* 提示信息 */
+        .toast {
+            position: fixed; top: 20px; left: 50%;
+            transform: translateX(-50%);
+            padding: 10px 24px;
+            border-radius: 12px;
+            background: rgba(255, 180, 0, 0.15);
+            border: 1px solid rgba(255, 180, 0, 0.3);
+            color: #ffb400;
+            font-size: 13px;
+            letter-spacing: 1px;
+            z-index: 100;
+            pointer-events: none;
+            animation: toastIn 0.4s ease-out, toastOut 0.4s 1.6s ease-in forwards;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        @keyframes toastIn {
+            0% { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+            100% { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+        @keyframes toastOut {
+            0% { opacity: 1; }
+            100% { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+        }
+
+        /* 行数统计 */
+        .row-count {
+            flex-shrink: 0;
+            text-align: right;
+            padding: 6px 4px 0;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.3);
+            letter-spacing: 1px;
+        }
+
+        /* 滚动条 */
+        .table-wrapper::-webkit-scrollbar { width: 4px; height: 4px; }
+        .table-wrapper::-webkit-scrollbar-track { background: transparent; }
+        .table-wrapper::-webkit-scrollbar-thumb {
+            background: rgba(255, 180, 0, 0.2);
+            border-radius: 2px;
+        }
+
+        /* PC端适配 */
+        @media (min-width: 768px) {
+            .upload-area { padding: 24px; }
+            .upload-icon { font-size: 40px; }
+            .upload-text { font-size: 16px; }
+            .toolbar { gap: 14px; }
+        }
+
+        /* 横屏适配 */
+        @media (max-width: 767px) and (orientation: landscape) {
+            .content { padding: 6px 12px; }
+            .header { padding: 2px 0 6px; }
+            .upload-section { margin-bottom: 6px; }
+            .upload-area { padding: 10px; }
+            .upload-icon { font-size: 24px; margin-bottom: 2px; }
+            .toolbar { margin-bottom: 6px; gap: 6px; }
+            .tool-btn { padding: 8px 12px; font-size: 11px; }
+            .table-wrapper table { font-size: 11px; }
+            .table-wrapper th { padding: 6px 8px; }
+            .table-wrapper td { padding: 5px 8px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- 网格背景 -->
+        <div class="grid-bg"></div>
+        <!-- 扫描线 -->
+        <div class="scanline"></div>
+
+        <div class="content">
+            <!-- 头部 -->
+            <div class="header">
+                <button class="back-btn" onclick="goBack()" title="返回">←</button>
+                <span class="page-title">测量成果处理</span>
+                <div class="header-right"></div>
+            </div>
+
+            <!-- 上传区域 -->
+            <div class="upload-section">
+                <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                    <div class="upload-icon">📁</div>
+                    <div class="upload-text">点击上传表格文件</div>
+                    <div class="upload-hint">支持 .csv / .txt / .dat 格式（逗号分隔）</div>
+                </div>
+                <input type="file" id="fileInput" accept=".csv,.txt,.dat" onchange="handleFileUpload(event)">
+            </div>
+
+            <!-- 工具栏 -->
+            <div class="toolbar">
+                <button class="tool-btn" id="btnRemovePrefix" onclick="removePrefix()" disabled>
+                    <span class="btn-icon">✂️</span>修改前缀
+                </button>
+                <button class="tool-btn" id="btnSortHoles" onclick="sortHoles()" disabled>
+                    <span class="btn-icon">🔢</span>孔号排列
+                </button>
+                <button class="tool-btn" id="btnSwapXY" onclick="swapXY()" disabled>
+                    <span class="btn-icon">🔀</span>X·Y互换
+                </button>
+                <button class="tool-btn" id="btnRemoveZone" onclick="removeZone()" disabled>
+                    <span class="btn-icon">🗑️</span>删除带号
+                </button>
+                <button class="tool-btn export-btn" id="btnExport" onclick="exportCSV()" disabled>
+                    <span class="btn-icon">💾</span>导出CSV
+                </button>
+            </div>
+
+            <!-- 行数统计 -->
+            <div class="row-count" id="rowCount"></div>
+
+            <!-- 表格容器 -->
+            <div class="table-wrapper" id="tableWrapper">
+                <div class="empty-state" id="emptyState">
+                    <div class="empty-icon">📋</div>
+                    <div class="empty-text">请上传 CSV 文件以预览数据</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局数据存储
+        let tableData = [];       // 二维数组，每行是一个数组
+        let headers = [];        // 表头
+        let currentFileName = '';
+
+        // 返回首页
+        function goBack() {
+            window.location.href = 'index.html';
+        }
+
+        // 显示提示
+        function showToast(msg) {
+            const existing = document.querySelector('.toast');
+            if (existing) existing.remove();
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2100);
+        }
+
+        // 解析 CSV
+        function parseCSV(text) {
+            const rows = [];
+            let currentRow = [];
+            let currentField = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < text.length; i++) {
+                const ch = text[i];
+                const nextCh = text[i + 1];
+
+                if (inQuotes) {
+                    if (ch === '"') {
+                        if (nextCh === '"') {
+                            currentField += '"';
+                            i++; // skip next quote
+                        } else {
+                            inQuotes = false;
+                        }
+                    } else {
+                        currentField += ch;
+                    }
+                } else {
+                    if (ch === '"') {
+                        inQuotes = true;
+                    } else if (ch === ',') {
+                        currentRow.push(currentField.trim());
+                        currentField = '';
+                    } else if (ch === '\r') {
+                        // skip, handled with \n
+                    } else if (ch === '\n') {
+                        currentRow.push(currentField.trim());
+                        if (currentRow.length > 0 && !(currentRow.length === 1 && currentRow[0] === '')) {
+                            rows.push(currentRow);
+                        }
+                        currentRow = [];
+                        currentField = '';
+                    } else {
+                        currentField += ch;
+                    }
+                }
+            }
+
+            // 处理最后一行
+            currentRow.push(currentField.trim());
+            if (currentRow.length > 0 && !(currentRow.length === 1 && currentRow[0] === '')) {
+                rows.push(currentRow);
+            }
+
+            return rows;
+        }
+
+        // 处理文件上传
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            currentFileName = file.name;
+
+            const ext = file.name.toLowerCase().split('.').pop();
+            if (!['csv', 'txt', 'dat'].includes(ext)) {
+                showToast('⚠️ 请上传 .csv / .txt / .dat 格式的文件');
+                event.target.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const text = e.target.result;
+                const rows = parseCSV(text);
+
+                if (rows.length === 0) {
+                    showToast('⚠️ 文件为空或无法解析');
+                    resetData();
+                    return;
+                }
+
+                // 固定表头：孔号、X坐标、Y坐标、85高程
+                headers = ['孔号', 'X坐标', 'Y坐标', '85高程'];
+                tableData = rows;
+
+                // 过滤空行
+                tableData = tableData.filter(row => row.some(cell => cell !== ''));
+
+                renderTable();
+                updateButtons();
+                showToast('✅ 已加载 ' + tableData.length + ' 条数据');
+            };
+            reader.onerror = function() {
+                showToast('⚠️ 文件读取失败');
+            };
+            reader.readAsText(file, 'UTF-8');
+            event.target.value = '';
+        }
+
+        // 重置数据
+        function resetData() {
+            tableData = [];
+            headers = [];
+            updateButtons();
+            document.getElementById('tableWrapper').innerHTML = `
+                <div class="empty-state" id="emptyState">
+                    <div class="empty-icon">📋</div>
+                    <div class="empty-text">请上传 CSV 文件以预览数据</div>
+                </div>
+            `;
+            document.getElementById('rowCount').textContent = '';
+        }
+
+        // 从表格DOM同步数据回 tableData（编辑后调用）
+        function syncFromTable() {
+            const rows = document.querySelectorAll('#tableWrapper tbody tr');
+            rows.forEach((tr, rowIdx) => {
+                if (rowIdx >= tableData.length) return;
+                const cells = tr.querySelectorAll('td');
+                cells.forEach((td, colIdx) => {
+                    const input = td.querySelector('input.cell-input');
+                    if (input) {
+                        tableData[rowIdx][colIdx] = input.value;
+                    } else {
+                        tableData[rowIdx][colIdx] = td.textContent;
+                    }
+                });
+            });
+        }
+
+        // 渲染表格（含可编辑功能）
+        function renderTable() {
+            const wrapper = document.getElementById('tableWrapper');
+            const rowCountEl = document.getElementById('rowCount');
+
+            if (tableData.length === 0) {
+                wrapper.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📋</div>
+                        <div class="empty-text">暂无数据</div>
+                    </div>
+                `;
+                rowCountEl.textContent = '';
+                return;
+            }
+
+            // 计算最大列数
+            const maxCols = Math.max(headers.length, ...tableData.map(r => r.length));
+
+            let html = '<table><thead><tr>';
+            // 表头
+            for (let i = 0; i < maxCols; i++) {
+                html += `<th>${escapeHtml(headers[i] || `列${i + 1}`)}</th>`;
+            }
+            html += '</tr></thead><tbody>';
+
+            // 数据行 - 使用 contenteditable 实现编辑
+            for (let ri = 0; ri < tableData.length; ri++) {
+                html += '<tr>';
+                for (let ci = 0; ci < maxCols; ci++) {
+                    const val = tableData[ri][ci] !== undefined ? tableData[ri][ci] : '';
+                    html += `<td class="editable" contenteditable="true" data-row="${ri}" data-col="${ci}">${escapeHtml(val)}</td>`;
+                }
+                html += '</tr>';
+            }
+
+            html += '</tbody></table>';
+            wrapper.innerHTML = html;
+            rowCountEl.textContent = `共 ${tableData.length} 行数据`;
+
+            // 绑定编辑事件：失焦时同步数据
+            wrapper.querySelectorAll('td.editable').forEach(td => {
+                td.addEventListener('blur', function() {
+                    const row = parseInt(this.dataset.row);
+                    const col = parseInt(this.dataset.col);
+                    if (!isNaN(row) && !isNaN(col) && row < tableData.length) {
+                        tableData[row][col] = this.textContent;
+                    }
+                });
+                // 回车键退出编辑
+                td.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        this.blur();
+                    }
+                });
+            });
+        }
+
+        // HTML 转义
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // 更新按钮状态
+        function updateButtons() {
+            const hasData = tableData.length > 0;
+            document.getElementById('btnRemovePrefix').disabled = !hasData;
+            document.getElementById('btnSortHoles').disabled = !hasData;
+            document.getElementById('btnSwapXY').disabled = !hasData;
+            document.getElementById('btnRemoveZone').disabled = !hasData;
+            document.getElementById('btnExport').disabled = !hasData;
+        }
+
+        // 删除第一列前缀：优先删"放_"，否则删前3字符
+        function removePrefix() {
+            if (tableData.length === 0) {
+                showToast('⚠️ 请先上传数据');
+                return;
+            }
+
+            let prefixCount = 0;
+            let threeCharCount = 0;
+
+            for (let i = 0; i < tableData.length; i++) {
+                const firstCell = tableData[i][0];
+                if (!firstCell) continue;
+                const str = String(firstCell);
+                if (str.startsWith('放_')) {
+                    tableData[i][0] = str.substring(2);
+                    prefixCount++;
+                } else if (str.length >= 3) {
+                    tableData[i][0] = str.substring(3);
+                    threeCharCount++;
+                }
+            }
+
+            renderTable();
+            const total = prefixCount + threeCharCount;
+            if (total > 0) {
+                let msg = `✅ 已处理 ${total} 个孔号`;
+                if (prefixCount > 0) msg += `（删除"放_" ${prefixCount} 个`;
+                if (threeCharCount > 0) msg += `${prefixCount > 0 ? '，' : '（'}删除前3字符 ${threeCharCount} 个`;
+                msg += '）';
+                showToast(msg);
+            } else {
+                showToast('ℹ️ 所有孔号长度不足3个字符，无需处理');
+            }
+        }
+
+        // 导出 CSV
+        function exportCSV() {
+            if (tableData.length === 0) {
+                showToast('⚠️ 没有数据可导出');
+                return;
+            }
+
+            // 先同步最新的编辑内容
+            syncFromTable();
+
+            // 计算最大列数
+            const maxCols = Math.max(headers.length, ...tableData.map(r => r.length));
+
+            // 构建 CSV 内容
+            const lines = [];
+
+            // 表头行
+            const headerRow = [];
+            for (let i = 0; i < maxCols; i++) {
+                headerRow.push(csvEscape(headers[i] || `列${i + 1}`));
+            }
+            lines.push(headerRow.join(','));
+
+            // 数据行
+            for (const row of tableData) {
+                const cells = [];
+                for (let i = 0; i < maxCols; i++) {
+                    cells.push(csvEscape(row[i] !== undefined ? row[i] : ''));
+                }
+                lines.push(cells.join(','));
+            }
+
+            const csvContent = '\uFEFF' + lines.join('\n'); // BOM for Excel UTF-8
+
+            // 生成导出文件名
+            const baseName = currentFileName ? currentFileName.replace(/\.csv$/i, '') : '测量成果';
+            const exportName = baseName + '_已处理.csv';
+
+            // 下载
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = exportName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast('✅ 已导出: ' + exportName);
+        }
+
+        // CSV 字段转义（包含逗号、引号、换行时加引号）
+        function csvEscape(val) {
+            const str = String(val);
+            if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
+                return '"' + str.replace(/"/g, '""') + '"';
+            }
+            return str;
+        }
+
+        // 孔号排列：对第一列数字按从小到大排序
+        function sortHoles() {
+            if (tableData.length === 0) {
+                showToast('⚠️ 请先上传数据');
+                return;
+            }
+
+            // 先同步最新的编辑内容
+            syncFromTable();
+
+            // 深拷贝一份用于排序
+            const sorted = tableData.map(row => [...row]);
+
+            // 提取第一列的数值用于排序
+            // 尝试将第一列转为数字排序，非数字的排在后面
+            sorted.sort((a, b) => {
+                const valA = a[0] !== undefined ? a[0] : '';
+                const valB = b[0] !== undefined ? b[0] : '';
+
+                const numA = parseFloat(String(valA).replace(/[^\d.-]/g, ''));
+                const numB = parseFloat(String(valB).replace(/[^\d.-]/g, ''));
+
+                const aIsNum = !isNaN(numA);
+                const bIsNum = !isNaN(numB);
+
+                if (aIsNum && bIsNum) {
+                    return numA - numB;
+                } else if (aIsNum && !bIsNum) {
+                    return -1; // 数字排前面
+                } else if (!aIsNum && bIsNum) {
+                    return 1;  // 非数字排后面
+                } else {
+                    // 都不是数字，按字符串比较
+                    return String(valA).localeCompare(String(valB), 'zh-CN', { numeric: true });
+                }
+            });
+
+            tableData = sorted;
+            renderTable();
+            showToast('✅ 已按孔号从小到大排列');
+        }
+
+        // X·Y坐标互换（第2列和第3列交换）
+        function swapXY() {
+            if (tableData.length === 0) {
+                showToast('⚠️ 请先上传数据');
+                return;
+            }
+
+            // 先同步最新的编辑内容
+            syncFromTable();
+
+            let swappedCount = 0;
+            for (let i = 0; i < tableData.length; i++) {
+                const row = tableData[i];
+                // 确保有第2列(index 1)和第3列(index 2)
+                if (row.length >= 3) {
+                    const temp = row[1];
+                    row[1] = row[2];
+                    row[2] = temp;
+                    swappedCount++;
+                }
+            }
+
+            renderTable();
+            showToast(`✅ 已互换 ${swappedCount} 行数据的X·Y坐标`);
+        }
+
+        // 删除带号：Y坐标整数部分为7位或8位时删除前2位，小数部分保留
+        function removeZone() {
+            if (tableData.length === 0) {
+                showToast('⚠️ 请先上传数据');
+                return;
+            }
+
+            // 先同步最新的编辑内容
+            syncFromTable();
+
+            let removedCount = 0;
+
+            for (let i = 0; i < tableData.length; i++) {
+                const row = tableData[i];
+                // Y坐标为第3列(index 2)
+                if (row.length >= 3 && row[2] !== undefined) {
+                    const yVal = String(row[2]).trim();
+                    // 分离整数和小数部分
+                    const dotIdx = yVal.indexOf('.');
+                    let intPart, decPart;
+                    if (dotIdx >= 0) {
+                        intPart = yVal.substring(0, dotIdx);
+                        decPart = yVal.substring(dotIdx); // 含小数点
+                    } else {
+                        intPart = yVal;
+                        decPart = '';
+                    }
+
+                    // 整数部分为7位或8位纯数字时，删除前2位
+                    if ((intPart.length === 7 || intPart.length === 8) && /^\d+$/.test(intPart)) {
+                        row[2] = intPart.substring(2) + decPart;
+                        removedCount++;
+                    }
+                }
+            }
+
+            renderTable();
+
+            if (removedCount > 0) {
+                showToast(`✅ 已删除 ${removedCount} 行的Y坐标带号（前2位）`);
+            } else {
+                showToast('ℹ️ 未检测到7位或8位整数部分的Y坐标，无需处理');
+            }
+        }
+
+        // 拖拽上传支持
+        const uploadArea = document.getElementById('uploadArea');
+        uploadArea.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            this.classList.add('drag-over');
+        });
+        uploadArea.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            this.classList.remove('drag-over');
+        });
+        uploadArea.addEventListener('drop', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            this.classList.remove('drag-over');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                const input = document.getElementById('fileInput');
+                input.files = files;
+                input.dispatchEvent(new Event('change'));
+            }
+        });
+    </script>
+</body>
+</html>

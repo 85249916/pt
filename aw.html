@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>CGCS2000转奥维KML工具</title>
+    <style>
+        :root {
+            --bg: #060b18;
+            --card-bg: rgba(10,18,36,0.85);
+            --primary: #00b4ff;
+            --primary-hover: #33ccff;
+            --border: rgba(255,255,255,0.08);
+            --text: #e0e6f0;
+            --text-secondary: rgba(180,200,230,0.6);
+            --success: #00e676;
+            --danger: #ff4d6a;
+            --radius: 12px;
+            --safe-bottom: env(safe-area-inset-bottom, 16px);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding: 0 12px;
+            padding-bottom: var(--safe-bottom);
+            -webkit-tap-highlight-color: transparent;
+            position: relative;
+            overflow-x: hidden;
+        }
+        /* 全局动态网格背景 */
+        body::before {
+            content: ''; position: fixed; inset: -50%; z-index: 0; pointer-events: none;
+            background-image:
+                linear-gradient(rgba(0,180,255,0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,180,255,0.04) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: bodyGrid 30s linear infinite;
+            mask-image: radial-gradient(ellipse 70% 50% at 50% 20%, black 30%, transparent 80%);
+            -webkit-mask-image: radial-gradient(ellipse 70% 50% at 50% 20%, black 30%, transparent 80%);
+        }
+        @keyframes bodyGrid {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+        /* 顶部光晕 */
+        body::after {
+            content: ''; position: fixed; top: -30%; left: 50%; transform: translateX(-50%);
+            width: 600px; height: 400px;
+            background: radial-gradient(ellipse, rgba(0,100,255,0.12) 0%, transparent 70%);
+            pointer-events: none; z-index: 0;
+            animation: bodyGlow 8s ease-in-out infinite;
+        }
+        @keyframes bodyGlow {
+            0%,100% { opacity: 0.6; transform: translateX(-50%) scale(1); }
+            50% { opacity: 1; transform: translateX(-50%) scale(1.3); }
+        }
+
+        .container {
+            max-width: 420px;
+            margin: 0 auto;
+            padding-top: 12px;
+            position: relative; z-index: 1;
+        }
+
+        /* ===== 返回主页按钮 ===== */
+        .back-home-bar {
+            display: flex; align-items: center;
+            padding: 4px 0 8px;
+        }
+        .back-home-btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 8px 16px; border-radius: 8px;
+            border: 1px solid rgba(0,180,255,0.25);
+            background: linear-gradient(135deg, rgba(0,180,255,0.12), rgba(0,100,255,0.08));
+            color: var(--primary); cursor: pointer;
+            font-size: 13px; font-weight: 600;
+            transition: all 0.25s; white-space: nowrap;
+            position: relative; z-index: 2;
+        }
+        .back-home-btn:hover {
+            background: linear-gradient(135deg, rgba(0,180,255,0.2), rgba(0,100,255,0.15));
+            border-color: rgba(0,180,255,0.5);
+            box-shadow: 0 0 16px rgba(0,150,255,0.2);
+            transform: translateY(-1px);
+        }
+        .back-home-btn:active { transform: scale(0.97); }
+
+        .header {
+            text-align: center;
+            padding: 20px 0 16px;
+            position: relative;
+        }
+        .header h1 {
+            font-size: 20px; font-weight: 700;
+            background: linear-gradient(135deg, #00d4ff, #66ccff, #00d4ff);
+            background-size: 200% auto;
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: textShine 3s linear infinite;
+            letter-spacing: 1px;
+        }
+        .header p {
+            color: rgba(180,210,240,0.5);
+            font-size: 12px; margin-top: 6px; letter-spacing: 1px;
+        }
+        .header::after {
+            content: ''; display: block; width: 60px; height: 2px;
+            margin: 12px auto 0;
+            background: linear-gradient(90deg, transparent, rgba(0,180,255,0.5), transparent);
+        }
+
+        /* 卡片 - 玻璃拟态 */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-bottom: 10px;
+            border: 1px solid rgba(255,255,255,0.06);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: 0 4px 24px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.03);
+        }
+        .card-title {
+            font-size: 15px; font-weight: 600;
+            margin-bottom: 12px;
+            display: flex; align-items: center; gap: 8px;
+            color: #c0d8f0;
+        }
+        .card-title::before {
+            content: '';
+            width: 3px; height: 16px;
+            background: linear-gradient(180deg, #00d4ff, #0066ff);
+            border-radius: 2px;
+            box-shadow: 0 0 8px rgba(0,180,255,0.5);
+        }
+
+        .tab-content { display: block; }
+
+        /* 表单 */
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-bottom: 10px;
+        }
+        .form-group label {
+            font-size: 13px;
+            font-weight: 500;
+            color: rgba(160,190,220,0.7);
+        }
+        .form-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 0;
+        }
+        .form-row .form-group { flex: 1; }
+
+        input, select, textarea {
+            padding: 10px 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            font-size: 15px;
+            font-family: inherit;
+            background: rgba(255,255,255,0.04);
+            color: var(--text);
+            transition: all 0.3s;
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+        }
+        input::placeholder, textarea::placeholder { color: rgba(255,255,255,0.2); }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: rgba(0,180,255,0.5);
+            background: rgba(255,255,255,0.07);
+            box-shadow: 0 0 16px rgba(0,150,255,0.1), inset 0 0 8px rgba(0,150,255,0.03);
+        }
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+            font-family: 'SF Mono', 'Consolas', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 5l3 3 3-3' fill='none' stroke='%2366aacc' stroke-width='1.5'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 32px;
+        }
+
+        /* 按钮 */
+        .btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-primary {
+            background: linear-gradient(135deg, #0055dd, #0088ff);
+            color: #fff;
+            box-shadow: 0 4px 16px rgba(0,100,255,0.3);
+        }
+        .btn-primary:active { background: linear-gradient(135deg, #0044bb, #0077ee); }
+        .btn-success {
+            background: linear-gradient(135deg, #00aa55, #00cc66);
+            color: #fff;
+            box-shadow: 0 4px 16px rgba(0,200,100,0.3);
+        }
+        .btn-success:active { background: linear-gradient(135deg, #008844, #00aa55); }
+        .btn-outline {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.15);
+            color: var(--text);
+        }
+        .btn-outline:active { background: rgba(255,255,255,0.08); }
+        .btn-danger {
+            background: rgba(255,77,106,0.08);
+            border: 1px solid rgba(255,77,106,0.3);
+            color: var(--danger); font-size: 12px; padding: 4px 10px;
+        }
+        .btn-danger:active { background: rgba(255,77,106,0.15); }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+        .btn-block { width: 100%; }
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        /* 上传区域 */
+        .upload-zone {
+            border: 2px dashed rgba(255,255,255,0.12);
+            border-radius: 12px;
+            padding: 28px 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: rgba(255,255,255,0.02);
+            margin-bottom: 10px;
+        }
+        .upload-zone:active {
+            background: rgba(0,150,255,0.06);
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(0,150,255,0.1);
+        }
+        .upload-icon { font-size: 36px; margin-bottom: 8px; }
+        .upload-text { font-size: 14px; font-weight: 500; color: #a0c8e0; }
+        .upload-hint { font-size: 11px; color: var(--text-secondary); margin-top: 4px; }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 13px;
+        }
+        .file-item:last-child { border-bottom: none; }
+        .file-item-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .file-item-size { color: var(--text-secondary); font-size: 11px; white-space: nowrap; }
+        .file-item-remove {
+            cursor: pointer; color: var(--danger); font-size: 16px;
+            padding: 2px 6px; background: none; border: none; line-height: 1;
+        }
+
+        /* 表格 */
+        .table-wrap {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin: 0 -16px;
+            padding: 0 16px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            min-width: 360px;
+        }
+        thead th {
+            padding: 8px 6px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            color: rgba(160,190,220,0.7);
+            font-weight: 500;
+            font-size: 11px;
+            white-space: nowrap;
+        }
+        tbody td {
+            padding: 8px 6px;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            font-size: 12px;
+            color: #b0c8e0;
+        }
+        tbody tr:hover { background: rgba(0,150,255,0.04); }
+        tbody td:last-child { text-align: center; }
+
+        /* 消息 */
+        .message {
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            margin-top: 8px;
+            display: none;
+            line-height: 1.5;
+        }
+        .message.success { display: block; background: rgba(0,230,118,0.08); border: 1px solid rgba(0,230,118,0.25); color: #00e676; }
+        .message.error   { display: block; background: rgba(255,77,106,0.08); border: 1px solid rgba(255,77,106,0.25); color: #ff6b81; }
+        .message.info    { display: block; background: rgba(0,180,255,0.08); border: 1px solid rgba(0,180,255,0.25); color: #4dc9ff; }
+
+        /* 提示 */
+        .hint-box {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 11px;
+            color: var(--text-secondary);
+            line-height: 1.7;
+            margin-top: 10px;
+        }
+        .hint-box code {
+            background: rgba(0,180,255,0.1);
+            padding: 1px 5px;
+            border-radius: 3px;
+            font-size: 11px;
+            color: #4dc9ff;
+        }
+
+        /* 统计 */
+        .stats {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .stats .stat-value { font-weight: 600; color: #4dc9ff; }
+        .tag {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+            font-weight: 500;
+        }
+        .tag-cgcs { background: rgba(0,180,255,0.12); color: #4dc9ff; }
+        .tag-wgs  { background: rgba(0,230,118,0.12); color: #00e676; }
+
+        .result-area textarea {
+            width: 100%;
+            min-height: 160px;
+            font-family: 'SF Mono', 'Consolas', monospace;
+            font-size: 12px;
+            padding: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            background: rgba(0,0,0,0.3);
+            color: #a0c8e0;
+            resize: vertical;
+        }
+
+        footer {
+            text-align: center;
+            font-size: 11px;
+            color: rgba(180,200,230,0.35);
+            padding: 16px 0 24px;
+        }
+
+        /* 微信/移动端上传 */
+        .btn-wechat {
+            background: #07c160 !important;
+            color: #fff !important;
+            font-size: 13px;
+            padding: 12px;
+            border-radius: 8px;
+        }
+        .btn-wechat:active { background: #06ad56 !important; }
+        .mobile-upload { padding: 8px 0; }
+
+        /* 窄屏适配 */
+        @media (max-width: 380px) {
+            .back-home-btn { padding: 6px 12px; font-size: 12px; }
+        }
+
+        /* 桌面端隐藏微信按钮 */
+        @media (min-width: 769px) {
+            .mobile-upload { display: none !important; }
+        }
+        /* 移动端隐藏PC上传区，显示微信按钮 */
+        @media (max-width: 768px) {
+            .upload-zone { display: none; }
+            .mobile-upload { display: block !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="mainContainer">
+        <!-- 返回主页按钮 -->
+        <div class="back-home-bar">
+            <button class="back-home-btn" onclick="goHome()">🏠 返回主页</button>
+        </div>
+
+        <div class="header">
+            <h1>国家2000大地坐标系转奥维KML</h1>
+            <p>苏州国顺地质钻探工程有限公司</p>
+        </div>
+
+        <!-- 输入区域 -->
+        <div class="card">
+            <div class="card-title">📥 数据输入</div>
+
+            <!-- PC 上传区域 -->
+            <div class="upload-zone" id="uploadZone">
+                <input type="file" id="fileInput" accept=".txt,.csv" multiple style="display:none;" onchange="handleFileSelect(event)">
+                <div class="upload-icon">📂</div>
+                <div class="upload-text">点击上传文件</div>
+                <div class="upload-hint">支持 .txt / .csv 格式</div>
+                <button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="event.stopPropagation();document.getElementById('fileInput').click()">📁 浏览文件</button>
+            </div>
+
+            <!-- 移动端/微信专用上传 -->
+            <div class="mobile-upload" id="mobileUpload" style="display:none;">
+                <button class="btn btn-primary btn-block btn-wechat" onclick="document.getElementById('fileInput').click()">
+                    📁 选择文件（支持微信聊天记录）
+                </button>
+                <div style="text-align:center;margin:4px 0;color:var(--text-secondary);font-size:10px;">
+                    微信内点击后会弹出"从聊天记录选择"
+                </div>
+            </div>
+
+            <div id="uploadFileList" style="display:none;">
+                <div class="form-group" style="margin-bottom:8px;">
+                    <label>已选文件</label>
+                    <div id="fileListItems" style="font-size:12px;max-height:100px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:6px 8px;background:rgba(255,255,255,0.03);"></div>
+                </div>
+                <div class="form-group" style="margin-bottom:8px;">
+                    <label>中央子午线</label>
+                    <select id="meridianUpload" onchange="onMeridianChange('meridianUpload','meridianCustomUpload')" style="font-size:13px;padding:8px 10px;">
+                        <option value="auto">自动判断</option>
+                        <option value="120" selected>120°</option>
+                        <option value="75">75°（13带）</option>
+                        <option value="81">81°（14带）</option>
+                        <option value="87">87°（15带）</option>
+                        <option value="93">93°（16带）</option>
+                        <option value="99">99°（17带）</option>
+                        <option value="105">105°（18带）</option>
+                        <option value="111">111°（19带）</option>
+                        <option value="117">117°（20带）</option>
+                        <option value="123">123°（21带）</option>
+                        <option value="129">129°（22带）</option>
+                        <option value="135">135°（23带）</option>
+                        <option value="custom">自定义</option>
+                    </select>
+                    <input type="text" id="meridianCustomUpload" placeholder="输入度数" style="display:none;margin-top:4px;font-size:13px;" inputmode="decimal">
+                </div>
+                <div class="btn-group" style="margin-top:4px;gap:6px;">
+                    <button class="btn btn-primary btn-sm" onclick="parseUploadedFiles()">🚀 导入到列表</button>
+                    <button class="btn btn-success btn-sm" onclick="uploadConvertToLatlng()">📍 转经纬度</button>
+                    <button class="btn btn-outline btn-sm" onclick="removeZoneNumber()">✂️ 删除带号</button>
+                    <button class="btn btn-outline btn-sm" onclick="clearUploadFiles()">🗑 清除</button>
+                </div>
+            </div>
+
+            <div class="hint-box" style="margin-top:10px;font-size:11px;">
+                💡 格式：<code>点名,X,Y</code>（每行一个点）&nbsp;|&nbsp; 📌 6位→40带；8位→前2位带号
+            </div>
+
+            <!-- 经纬度转换结果（上传文件） -->
+            <div id="uploadLatlngResult" style="display:none;margin-bottom:10px;">
+                <div class="card-title" style="margin-bottom:6px;font-size:14px;">📤 经纬度转换结果</div>
+                <div class="stats" id="uploadLatlngStats">
+                    <span class="tag tag-cgcs">CGCS2000</span>
+                    输入：<span class="stat-value" id="uploadStatInput">0</span>
+                    <span class="tag tag-wgs">WGS84</span>
+                    输出：<span class="stat-value" id="uploadStatOutput">0</span>
+                    中央子午线：<span class="stat-value" id="uploadStatMeridian">-</span>°
+                </div>
+                <div class="result-area">
+                    <textarea id="uploadLatlngOutput" readonly placeholder="转换结果..."></textarea>
+                </div>
+                <div class="btn-group" style="margin-top:8px;">
+                    <button class="btn btn-primary btn-sm" onclick="downloadUploadTxt()">💾 下载TXT</button>
+                    <button class="btn btn-outline btn-sm" onclick="copyUploadResult()">📋 复制</button>
+                    <button class="btn btn-outline btn-sm" onclick="clearUploadResult()">🗑 清除</button>
+                </div>
+            </div>
+
+            <div class="hint-box">
+                转换参数：中央子午线 <code>120°</code> | 东偏移 <code>500,000m</code> | 尺度比 <code>1.0</code>
+            </div>
+        </div>
+
+        <!-- 数据列表 -->
+        <div class="card">
+            <div class="card-title">📊 坐标点列表 <span id="pointCount" style="font-weight:400;color:var(--text-secondary);font-size:13px;">（0个）</span></div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th><th>名称</th><th>北坐标X</th><th>东坐标Y</th><th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="pointTableBody">
+                        <tr><td colspan="5" style="padding:20px;text-align:center;color:var(--text-secondary);">暂无数据</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-success btn-sm" onclick="generateKML()" id="btnGenerate" disabled>🚀 生成KML</button>
+                <button class="btn btn-outline btn-sm" onclick="swapXY()" id="btnSwapXY" disabled>🔄 XY互换</button>
+                <button class="btn btn-outline btn-sm" onclick="exportCSV()" id="btnExportCSV" disabled>📍 导出经纬度</button>
+                <button class="btn btn-outline btn-sm" onclick="exportRawCoords()" id="btnExportRaw" disabled>📄 导出坐标</button>
+                <button class="btn btn-outline btn-sm" onclick="clearPoints()" id="btnClear" disabled>🗑 清空</button>
+            </div>
+            <div id="messageBox" class="message"></div>
+        </div>
+
+        <!-- KML 输出 -->
+        <div class="card" id="outputCard" style="display:none;">
+            <div class="card-title">📤 KML 输出</div>
+            <div class="stats" id="statsBox" style="display:none;">
+                <span class="tag tag-cgcs">CGCS2000</span>输入：<span class="stat-value" id="statInput">0</span>
+                <span class="tag tag-wgs">WGS84</span>输出：<span class="stat-value" id="statOutput">0</span>
+            </div>
+            <div class="result-area">
+                <textarea id="kmlOutput" readonly placeholder="KML 内容..."></textarea>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-primary btn-sm" onclick="downloadKML()">💾 下载KML</button>
+                <button class="btn btn-outline btn-sm" onclick="copyKML()">📋 复制</button>
+                <button class="btn btn-outline btn-sm" onclick="openInOvital()">🌐 奥维打开</button>
+                <button class="btn btn-success btn-sm" onclick="exportLatlngFromKML()">📍 导出经纬度</button>
+            </div>
+        </div>
+
+        <footer>CGCS2000 ⇄ WGS84 · 高斯-克吕格反算</footer>
+    </div>
+
+    <script>
+        // ==================== 返回主页 ====================
+        function goHome() {
+            window.location.href = 'index.html';
+        }
+
+        // ==================== 全局状态 ====================
+        let pointList = [];
+        let nextId = 1;
+        let uploadLatlngData = []; // 上传文件转换经纬度结果
+
+        // ==================== 中央子午线 ====================
+        function onMeridianChange(selectId, customInputId) {
+            const select = document.getElementById(selectId);
+            const customInput = document.getElementById(customInputId);
+            if (select.value === 'custom') {
+                customInput.style.display = 'block';
+                customInput.focus();
+            } else {
+                customInput.style.display = 'none';
+                customInput.value = '';
+            }
+        }
+
+        function getMeridian(selectId, customInputId, y) {
+            const select = document.getElementById(selectId);
+            const val = select.value;
+            if (val === 'auto') {
+                const zone = detectZone(y);
+                if (zone >= 24 && zone <= 45) return zone * 3;
+                else return zone * 6 - 3;
+            }
+            if (val === 'custom') {
+                const custom = parseFloat(document.getElementById(customInputId).value);
+                if (isNaN(custom)) throw new Error('请输入有效的中央子午线度数');
+                return custom;
+            }
+            return parseFloat(val);
+        }
+
+        // ==================== 椭球参数 ====================
+        const ELLIPSOID = {
+            a: 6378137.0,
+            f: 1 / 298.257222101,
+            e2: null, ep2: null,
+            FE: 500000.0,
+            scale: 1.0
+        };
+        ELLIPSOID.e2 = 2 * ELLIPSOID.f - ELLIPSOID.f * ELLIPSOID.f;
+        ELLIPSOID.ep2 = ELLIPSOID.e2 / (1 - ELLIPSOID.e2);
+
+        // ==================== 高斯反算 ====================
+        function gaussInverse(x, y, L0) {
+            const a = ELLIPSOID.a, e2 = ELLIPSOID.e2, ep2 = ELLIPSOID.ep2;
+            const FE = ELLIPSOID.FE, k0 = ELLIPSOID.scale;
+
+            const yInt = Math.round(Math.abs(y));
+            const yIntLen = String(yInt).length;
+            let zone, yNat;
+
+            if (yIntLen === 6) {
+                zone = 40;
+                yNat = (y - FE) / k0;
+            } else if (yIntLen === 8) {
+                zone = parseInt(String(yInt).substring(0, 2));
+                yNat = (y - zone * 1000000 - FE) / k0;
+            } else {
+                const yStr = String(yInt);
+                if (yStr.length >= 8) {
+                    const pz = parseInt(yStr.substring(0, 2));
+                    zone = (pz >= 13 && pz <= 45) ? pz : Math.round(L0 / 6 + 0.5);
+                } else {
+                    zone = Math.round(L0 / 6 + 0.5);
+                }
+                yNat = (y - zone * 1000000 - FE) / k0;
+            }
+            if (Math.abs(yNat) > 500000) yNat = (y - FE) / k0;
+
+            // 底点纬度迭代
+            const A0 = 1 + 3*e2/4 + 45*e2*e2/64 + 175*e2*e2*e2/256 + 11025*e2*e2*e2*e2/16384;
+            const A2 = 3*e2/8 + 15*e2*e2/32 + 525*e2*e2*e2/1024 + 2205*e2*e2*e2*e2/4096;
+            const A4 = 15*e2*e2/256 + 105*e2*e2*e2/1024 + 2205*e2*e2*e2*e2/16384;
+            const A6 = 35*e2*e2*e2/3072 + 105*e2*e2*e2*e2/4096;
+            const A8 = 315*e2*e2*e2*e2/131072;
+
+            let Bf = x / (a * (1 - e2) * A0);
+            for (let iter = 0; iter < 5; iter++) {
+                const X2 = a*(1-e2)*(A0*Bf - A2*Math.sin(2*Bf) + A4*Math.sin(4*Bf) - A6*Math.sin(6*Bf) + A8*Math.sin(8*Bf));
+                const dB = (x - X2) / (a*(1-e2)*A0);
+                Bf += dB;
+                if (Math.abs(dB) < 1e-15) break;
+            }
+
+            const sinBf = Math.sin(Bf), cosBf = Math.cos(Bf), tanBf = Math.tan(Bf);
+            const Nf = a / Math.sqrt(1 - e2*sinBf*sinBf);
+            const Mf = a*(1-e2) / Math.pow(1 - e2*sinBf*sinBf, 1.5);
+            const eta2 = ep2*cosBf*cosBf;
+            const t = tanBf, t2 = t*t, t4 = t2*t2;
+
+            const B = Bf
+                - t/(2*Mf*Nf)*yNat*yNat
+                + t/(24*Mf*Nf*Nf*Nf)*(5+3*t2+eta2-9*eta2*t2)*Math.pow(yNat,4)
+                - t/(720*Mf*Math.pow(Nf,5))*(61+90*t2+45*t4)*Math.pow(yNat,6);
+
+            const sinB = Math.sin(B), cosB = Math.cos(B);
+            const N = a/Math.sqrt(1-e2*sinB*sinB);
+            const eta2N = ep2*cosB*cosB;
+            const tN = Math.tan(B), t2N = tN*tN, t4N = t2N*t2N;
+
+            const l = yNat/(N*cosB)
+                - Math.pow(yNat,3)/(6*N*N*N*cosB)*(1+2*t2N+eta2N)
+                + Math.pow(yNat,5)/(120*Math.pow(N,5)*cosB)*(5+28*t2N+24*t4N+6*eta2N+8*eta2N*t2N);
+
+            return { lat: B*180/Math.PI, lng: L0 + l*180/Math.PI };
+        }
+
+        function detectZone(y) {
+            const yInt = Math.round(Math.abs(y));
+            const yIntLen = String(yInt).length;
+            if (yIntLen === 6) return 40;
+            if (yIntLen === 8) return parseInt(String(yInt).substring(0, 2));
+            return 19;
+        }
+
+        function convertPoint(x, y, L0) {
+            return gaussInverse(x, y, L0);
+        }
+
+        // ==================== 渲染表格 ====================
+        function renderTable() {
+            const tbody = document.getElementById('pointTableBody');
+            const countEl = document.getElementById('pointCount');
+            const btnGen = document.getElementById('btnGenerate');
+            const btnClear = document.getElementById('btnClear');
+            const btnCSV = document.getElementById('btnExportCSV');
+            const btnSwap = document.getElementById('btnSwapXY');
+            const btnRaw = document.getElementById('btnExportRaw');
+
+            countEl.textContent = '（' + pointList.length + '个）';
+
+            if (pointList.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="padding:20px;text-align:center;color:var(--text-secondary);">暂无数据</td></tr>';
+                btnGen.disabled = true; btnClear.disabled = true; btnCSV.disabled = true; btnSwap.disabled = true; btnRaw.disabled = true;
+                return;
+            }
+            btnGen.disabled = false; btnClear.disabled = false; btnCSV.disabled = false; btnSwap.disabled = false; btnRaw.disabled = false;
+
+            tbody.innerHTML = pointList.map((p, i) =>
+                '<tr style="border-bottom:1px solid #f5f5f5;">' +
+                '<td>' + (i+1) + '</td>' +
+                '<td style="font-weight:500;">' + escapeHtml(p.name) + '</td>' +
+                '<td style="font-family:monospace;font-size:11px;">' + p.x.toFixed(3) + '</td>' +
+                '<td style="font-family:monospace;font-size:11px;">' + p.y.toFixed(3) + '</td>' +
+                '<td><button class="btn btn-danger" onclick="removePoint(' + p.id + ')">删除</button></td>' +
+                '</tr>'
+            ).join('');
+        }
+
+        function removePoint(id) {
+            pointList = pointList.filter(p => p.id !== id);
+            renderTable();
+            showMessage('已删除', 'info');
+        }
+
+        function clearPoints() {
+            if (!confirm('确定清空所有坐标点？')) return;
+            pointList = []; nextId = 1;
+            renderTable();
+            document.getElementById('outputCard').style.display = 'none';
+            hideMessage();
+            showMessage('已清空', 'info');
+        }
+
+        // ==================== XY 互换 ====================
+        function swapXY() {
+            if (pointList.length === 0) { showMessage('无数据可互换', 'error'); return; }
+            for (const p of pointList) {
+                const tmpX = p.x;
+                p.x = p.y;
+                p.y = tmpX;
+                // 重新计算转换后的经纬度
+                try {
+                    const L0 = p.meridian || (p.zone * 6 - 3);
+                    const { lat, lng } = convertPoint(p.x, p.y, L0);
+                    p.lat = lat;
+                    p.lng = lng;
+                } catch (e) {
+                    // 转换失败保留原值
+                }
+            }
+            renderTable();
+            showMessage('🔄 已互换 ' + pointList.length + ' 个点的X/Y坐标并重新计算经纬度', 'success');
+        }
+
+        // ==================== 导出原始坐标 ====================
+        function exportRawCoords() {
+            if (pointList.length === 0) { showMessage('无数据', 'error'); return; }
+            let txt = '\uFEFF点名,北坐标X,东坐标Y\n';
+            for (const p of pointList) {
+                txt += p.name + ',' + p.x.toFixed(3) + ',' + p.y.toFixed(3) + '\n';
+            }
+            const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
+            const blob = new Blob([bom, txt], { type: 'text/plain;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'CGCS2000_坐标_' + new Date().toISOString().slice(0,10) + '.txt';
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showMessage('📄 坐标已导出（' + pointList.length + ' 个点）', 'success');
+        }
+
+        // ==================== 生成 KML ====================
+        function generateKML() {
+            if (pointList.length === 0) { showMessage('请先添加坐标点', 'error'); return; }
+
+            const iconMap = {
+                'pushpin': 'https://maps.google.com/mapfiles/kml/pushpin/red-pushpin.png',
+                'placemark_circle': 'https://maps.google.com/mapfiles/kml/paddle/red-circle.png',
+                'placemark_square': 'https://maps.google.com/mapfiles/kml/paddle/red-stars.png',
+                'placemark_star': 'https://maps.google.com/mapfiles/kml/paddle/ylw-stars.png'
+            };
+            const folderName = 'CGCS2000_' + new Date().toLocaleDateString('zh-CN');
+            const lines = [];
+            lines.push('<?xml version="1.0" encoding="UTF-8"?>');
+            lines.push('<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2">');
+            lines.push('<Document>');
+            lines.push('  <name>' + escapeXml(folderName) + '</name>');
+            lines.push('  <open>1</open>');
+
+            const styles = [
+                { id: 'pushpin', icon: iconMap['pushpin'], scale: '1.0' },
+                { id: 'placemark_circle', icon: iconMap['placemark_circle'], scale: '0.8' },
+                { id: 'placemark_square', icon: iconMap['placemark_square'], scale: '0.8' },
+                { id: 'placemark_star', icon: iconMap['placemark_star'], scale: '0.8' }
+            ];
+            for (const s of styles) {
+                lines.push('  <Style id="' + s.id + '">');
+                lines.push('    <IconStyle><scale>' + s.scale + '</scale><Icon><href>' + s.icon + '</href></Icon></IconStyle>');
+                lines.push('    <LabelStyle><scale>0.9</scale></LabelStyle>');
+                lines.push('  </Style>');
+            }
+
+            for (const p of pointList) {
+                const lng = p.lng.toFixed(8), lat = p.lat.toFixed(8);
+                let desc = '<div style="font-family:sans-serif;padding:4px;">';
+                desc += '<b>' + escapeXml(p.name) + '</b><br>';
+                desc += 'CGCS2000 X: ' + p.x.toFixed(3) + ' m<br>';
+                desc += 'CGCS2000 Y: ' + p.y.toFixed(3) + ' m<br>';
+                desc += '中央子午线: ' + (p.meridian || (p.zone*6-3)) + '°<br>';
+                desc += 'WGS84: ' + lat + ', ' + lng;
+                if (p.desc) desc += '<br>' + escapeXml(p.desc);
+                desc += '</div>';
+
+                lines.push('  <Placemark>');
+                lines.push('    <name>' + escapeXml(p.name) + '</name>');
+                lines.push('    <description><![CDATA[' + desc + ']]></description>');
+                lines.push('    <styleUrl>#' + (p.icon || 'pushpin') + '</styleUrl>');
+                lines.push('    <Point><coordinates>' + lng + ',' + lat + ',0</coordinates></Point>');
+                lines.push('  </Placemark>');
+            }
+
+            lines.push('</Document>');
+            lines.push('</kml>');
+            const kml = lines.join('\n');
+
+            document.getElementById('kmlOutput').value = kml;
+            document.getElementById('outputCard').style.display = 'block';
+            document.getElementById('statsBox').style.display = 'flex';
+            document.getElementById('statInput').textContent = pointList.length;
+            document.getElementById('statOutput').textContent = pointList.length;
+            document.getElementById('outputCard').scrollIntoView({ behavior: 'smooth' });
+            showMessage('✅ KML 生成成功！' + pointList.length + ' 个点位', 'success');
+        }
+
+        // ==================== 下载/复制 KML ====================
+        function downloadKML() {
+            const kml = document.getElementById('kmlOutput').value;
+            if (!kml) { showMessage('请先生成KML', 'error'); return; }
+            let content = kml;
+            if (!content.trim().startsWith('<?xml')) content = '<?xml version="1.0" encoding="UTF-8"?>\n' + content;
+            const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
+            const fileName = 'CGCS2000_' + new Date().toISOString().slice(0,10) + '.kml';
+            const blob = new Blob([bom, new TextEncoder().encode(content)], { type: 'application/vnd.google-earth.kml+xml;charset=utf-8' });
+
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 200);
+            showMessage('💾 KML 已下载', 'success');
+        }
+
+        function copyKML() {
+            const kml = document.getElementById('kmlOutput').value;
+            if (!kml) { showMessage('请先生成KML', 'error'); return; }
+            navigator.clipboard.writeText(kml).then(() => showMessage('📋 已复制', 'success'))
+                .catch(() => { document.getElementById('kmlOutput').select(); document.execCommand('copy'); showMessage('📋 已复制', 'success'); });
+        }
+
+        function openInOvital() {
+            const kml = document.getElementById('kmlOutput').value;
+            if (!kml) { showMessage('请先生成KML', 'error'); return; }
+            const blob = new Blob([kml], { type: 'application/vnd.google-earth.kml+xml' });
+            window.open(URL.createObjectURL(blob), '_blank');
+            showMessage('🌐 已在新窗口打开', 'info');
+        }
+
+        // ==================== 从KML导出经纬度 ====================
+        function exportLatlngFromKML() {
+            if (pointList.length === 0) { showMessage('无数据可导出', 'error'); return; }
+            let output = '点名,纬度,经度\n';
+            for (const p of pointList) {
+                output += p.name + ',' + p.lat.toFixed(8) + ',' + p.lng.toFixed(8) + '\n';
+            }
+            const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
+            const blob = new Blob([bom, output], { type: 'text/plain;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'CGCS2000_经纬度_' + new Date().toISOString().slice(0,10) + '.txt';
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showMessage('📍 经纬度已导出（' + pointList.length + ' 个点）', 'success');
+        }
+
+        // ==================== 导出 CSV ====================
+        function exportCSV() {
+            if (pointList.length === 0) { showMessage('无数据', 'error'); return; }
+            let txt = '\uFEFF点名,纬度,经度\n';
+            for (const p of pointList) {
+                txt += p.name + ',' + p.lat.toFixed(8) + ',' + p.lng.toFixed(8) + '\n';
+            }
+            const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
+            const blob = new Blob([bom, txt], { type: 'text/plain;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'CGCS2000_经纬度_' + new Date().toISOString().slice(0,10) + '.txt';
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showMessage('📍 经纬度已导出（' + pointList.length + ' 个点）', 'success');
+        }
+
+        // ==================== 辅助 ====================
+        function showMessage(msg, type) {
+            const box = document.getElementById('messageBox');
+            box.textContent = msg;
+            box.className = 'message ' + type;
+            clearTimeout(box._timeout);
+            box._timeout = setTimeout(() => { box.className = 'message'; }, 5000);
+        }
+        function hideMessage() {
+            const box = document.getElementById('messageBox');
+            box.className = 'message';
+        }
+        function escapeHtml(str) { const d = document.createElement('div'); d.textContent = str; return d.innerHTML; }
+        function escapeXml(str) { return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;'); }
+        function isHeaderLine(line) {
+            const kw = ['名称','北坐标','东坐标','X','Y','Z','高程','描述','x坐标','y坐标','经度','纬度','lon','lat','name'];
+            const lower = line.toLowerCase();
+            let c = 0;
+            for (const k of kw) { if (lower.includes(k.toLowerCase())) c++; }
+            return c >= 2;
+        }
+
+        // ==================== 文件上传 ====================
+        let uploadedFiles = [];
+        const uploadZone = document.getElementById('uploadZone');
+
+        uploadZone.addEventListener('dragover', function(e) { e.preventDefault(); this.style.borderColor = 'var(--primary)'; this.style.background = '#e6f4ff'; });
+        uploadZone.addEventListener('dragleave', function(e) { e.preventDefault(); this.style.borderColor = ''; this.style.background = ''; });
+        uploadZone.addEventListener('drop', function(e) {
+            e.preventDefault(); this.style.borderColor = ''; this.style.background = '';
+            processSelectedFiles(Array.from(e.dataTransfer.files));
+        });
+        uploadZone.addEventListener('click', function(e) {
+            if (e.target === uploadZone || e.target.classList.contains('upload-icon') || e.target.classList.contains('upload-text') || e.target.classList.contains('upload-hint')) {
+                document.getElementById('fileInput').click();
+            }
+        });
+
+        function handleFileSelect(event) {
+            processSelectedFiles(Array.from(event.target.files));
+            event.target.value = '';
+        }
+
+        function processSelectedFiles(files) {
+            if (!files || files.length === 0) return;
+            const validExt = ['.txt', '.csv'];
+            let valid = [], invalid = [];
+            for (const f of files) {
+                const ext = '.' + f.name.split('.').pop().toLowerCase();
+                if (validExt.includes(ext)) {
+                    if (!uploadedFiles.some(x => x.name === f.name && x.size === f.size)) valid.push(f);
+                } else { invalid.push(f.name); }
+            }
+            if (invalid.length > 0) showMessage('⚠ 格式不支持：' + invalid.join(', '), 'info');
+            if (valid.length > 0) {
+                uploadedFiles = uploadedFiles.concat(valid);
+                renderFileList();
+                showMessage('✅ 已添加 ' + valid.length + ' 个文件', 'success');
+            }
+        }
+
+        function renderFileList() {
+            const list = document.getElementById('fileListItems');
+            const div = document.getElementById('uploadFileList');
+            if (uploadedFiles.length === 0) { div.style.display = 'none'; return; }
+            div.style.display = 'block';
+            list.innerHTML = uploadedFiles.map((f, i) =>
+                '<div class="file-item">' +
+                '<span>' + (f.name.endsWith('.csv') ? '📊' : '📄') + '</span>' +
+                '<span class="file-item-name" title="' + escapeHtml(f.name) + '">' + escapeHtml(f.name) + '</span>' +
+                '<span class="file-item-size">' + formatSize(f.size) + '</span>' +
+                '<button class="file-item-remove" onclick="removeUploadFile(' + i + ')">✕</button>' +
+                '</div>'
+            ).join('');
+        }
+
+        function formatSize(b) { return b < 1024 ? b+'B' : b < 1048576 ? (b/1024).toFixed(1)+'KB' : (b/1048576).toFixed(1)+'MB'; }
+
+        function removeUploadFile(i) {
+            uploadedFiles.splice(i, 1);
+            renderFileList();
+            showMessage('已移除', 'info');
+        }
+
+        function clearUploadFiles() {
+            uploadedFiles = [];
+            renderFileList();
+            showMessage('已清除', 'info');
+        }
+
+        // ==================== 删除带号 ====================
+        function removeZoneNumber() {
+            if (pointList.length === 0) {
+                showMessage('请先导入坐标数据', 'error');
+                return;
+            }
+            let modifiedCount = 0;
+            for (const p of pointList) {
+                const yAbs = Math.abs(p.y);
+                const yInt = Math.round(yAbs);
+                const yLen = String(yInt).length;
+                if (yLen === 8) {
+                    const yStr = String(yInt);
+                    const newYStr = yStr.substring(2);
+                    const newY = parseFloat(newYStr);
+                    p.y = p.y >= 0 ? newY : -newY;
+                    try {
+                        const L0 = p.meridian || (p.zone * 6 - 3);
+                        const { lat, lng } = convertPoint(p.x, p.y, L0);
+                        p.lat = lat;
+                        p.lng = lng;
+                    } catch (e) {}
+                    modifiedCount++;
+                }
+            }
+            if (modifiedCount > 0) {
+                renderTable();
+                showMessage('✂️ 已处理 ' + modifiedCount + ' 个点的带号（Y坐标由8位→6位）', 'success');
+            } else {
+                showMessage('未检测到8位Y坐标（带号），无需处理', 'info');
+            }
+        }
+
+        function readFileAsText(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = e => resolve(e.target.result);
+                reader.onerror = () => reject(new Error('读取失败'));
+                reader.readAsText(file, 'UTF-8');
+            });
+        }
+
+        async function parseUploadedFiles() {
+            if (uploadedFiles.length === 0) { showMessage('请先选择文件', 'error'); return; }
+            let totalAdded = 0, totalErrors = [];
+
+            for (const file of uploadedFiles) {
+                try {
+                    const text = await readFileAsText(file);
+                    const lines = text.split(/\r?\n/).filter(l => l.trim());
+                    let fileAdded = 0;
+                    for (let li = 0; li < lines.length; li++) {
+                        const line = lines[li].trim();
+                        if (!line) continue;
+                        if (li === 0 && isHeaderLine(line)) continue;
+                        const r = parseLine(line, 'meridianUpload', 'meridianCustomUpload');
+                        if (r.error) { totalErrors.push('[' + file.name + '] 第' + (li+1) + '行：' + r.error); continue; }
+                        pointList.push(r.point);
+                        nextId = Math.max(nextId, r.point.id + 1);
+                        fileAdded++;
+                    }
+                    totalAdded += fileAdded;
+                } catch (e) {
+                    totalErrors.push('[' + file.name + '] 读取失败：' + e.message);
+                }
+            }
+
+            renderTable();
+            uploadedFiles = []; renderFileList();
+
+            if (totalErrors.length > 0) {
+                const preview = totalErrors.slice(0, 5).join('\n');
+                showMessage('⚠ 导入 ' + totalAdded + ' 个点，' + totalErrors.length + ' 条错误\n' + preview, 'info');
+            } else {
+                showMessage('✅ 成功导入 ' + totalAdded + ' 个点', 'success');
+            }
+        }
+
+        function parseLine(line, selId, custId) {
+            const parts = line.split(',').map(s => s.trim());
+            if (parts.length < 3) return { error: '数据不足（需3列）' };
+            const name = parts[0], x = parseFloat(parts[1]), y = parseFloat(parts[2]);
+            if (isNaN(x) || isNaN(y)) return { error: '坐标无效' };
+            try {
+                const L0 = getMeridian(selId, custId, y);
+                const { lat, lng } = convertPoint(x, y, L0);
+                return { point: { id: nextId++, name, desc: '', x, y, z: null, lat, lng, icon: 'pushpin', zone: Math.round(L0/6+0.5), meridian: L0 } };
+            } catch (e) {
+                return { error: '转换失败 - ' + e.message };
+            }
+        }
+
+        // ==================== 上传文件 → 转换为经纬度 ====================
+        async function uploadConvertToLatlng() {
+            if (uploadedFiles.length === 0) { showMessage('请先选择文件', 'error'); return; }
+
+            let L0;
+            try {
+                const select = document.getElementById('meridianUpload');
+                if (select.value === 'auto') throw new Error('转换为经纬度时请手动指定中央子午线');
+                L0 = getMeridian('meridianUpload', 'meridianCustomUpload', 0);
+            } catch (e) {
+                showMessage(e.message, 'error');
+                return;
+            }
+
+            const results = [];
+            let errors = [];
+
+            for (const file of uploadedFiles) {
+                try {
+                    const text = await readFileAsText(file);
+                    const lines = text.split(/\r?\n/).filter(l => l.trim());
+                    for (let li = 0; li < lines.length; li++) {
+                        const line = lines[li].trim();
+                        if (!line) continue;
+                        if (li === 0 && isHeaderLine(line)) continue;
+                        const parts = line.split(',').map(s => s.trim());
+                        if (parts.length < 3) { errors.push('[' + file.name + '] 第' + (li+1) + '行：数据不足'); continue; }
+                        const name = parts[0], x = parseFloat(parts[1]), y = parseFloat(parts[2]);
+                        if (isNaN(x) || isNaN(y)) { errors.push('[' + file.name + '] 第' + (li+1) + '行：坐标无效'); continue; }
+                        try {
+                            const { lat, lng } = convertPoint(x, y, L0);
+                            results.push({ name, x, y, lat, lng, meridian: L0 });
+                        } catch (e) {
+                            errors.push('[' + file.name + '] 第' + (li+1) + '行：转换失败');
+                        }
+                    }
+                } catch (e) {
+                    errors.push('[' + file.name + '] 读取失败');
+                }
+            }
+
+            if (results.length === 0) { showMessage('转换失败\n' + errors.join('\n'), 'error'); return; }
+
+            uploadLatlngData = results;
+            let output = '点名,北坐标X,东坐标Y,纬度(WGS84),经度(WGS84),中央子午线\n';
+            for (const r of results) {
+                output += r.name + ',' + r.x.toFixed(3) + ',' + r.y.toFixed(3) + ',' + r.lat.toFixed(8) + ',' + r.lng.toFixed(8) + ',' + r.meridian + '\n';
+            }
+
+            document.getElementById('uploadLatlngOutput').value = output;
+            document.getElementById('uploadLatlngResult').style.display = 'block';
+            document.getElementById('uploadStatInput').textContent = results.length;
+            document.getElementById('uploadStatOutput').textContent = results.length;
+            document.getElementById('uploadStatMeridian').textContent = L0;
+            document.getElementById('uploadLatlngResult').scrollIntoView({ behavior: 'smooth' });
+
+            if (errors.length > 0) {
+                showMessage('⚠ 转换 ' + results.length + ' 个点，' + errors.length + ' 条错误', 'info');
+            } else {
+                showMessage('✅ 转换 ' + results.length + ' 个点，中央子午线：' + L0 + '°', 'success');
+            }
+        }
+
+        function downloadUploadTxt() {
+            const output = document.getElementById('uploadLatlngOutput').value;
+            if (!output) { showMessage('请先转换', 'error'); return; }
+            const blob = new Blob(['\uFEFF' + output], { type: 'text/plain;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'CGCS2000_经纬度_' + new Date().toISOString().slice(0,10) + '.txt';
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showMessage('💾 TXT 已下载', 'success');
+        }
+
+        function copyUploadResult() {
+            const output = document.getElementById('uploadLatlngOutput').value;
+            if (!output) { showMessage('请先转换', 'error'); return; }
+            navigator.clipboard.writeText(output).then(() => showMessage('📋 已复制', 'success'))
+                .catch(() => { document.getElementById('uploadLatlngOutput').select(); document.execCommand('copy'); showMessage('📋 已复制', 'success'); });
+        }
+
+        function clearUploadResult() {
+            uploadLatlngData = [];
+            document.getElementById('uploadLatlngOutput').value = '';
+            document.getElementById('uploadLatlngResult').style.display = 'none';
+            showMessage('已清除', 'info');
+        }
+
+        // ==================== 快捷键 ====================
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter' && pointList.length > 0) {
+                e.preventDefault(); generateKML();
+            }
+        });
+    </script>
+</body>
+</html>

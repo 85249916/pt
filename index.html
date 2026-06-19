@@ -1,0 +1,2041 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>NEO FUTURE - 未来科技</title>
+    <style>
+        :root {
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-left: env(safe-area-inset-left, 0px);
+            --safe-right: env(safe-area-inset-right, 0px);
+            --screen-w: 393px;
+            --screen-h: 852px;
+            --cyan: #00f0ff;
+            --purple: #a855f7;
+            --pink: #ec4899;
+            --blue: #3b82f6;
+            --dark: #0a0a1a;
+            --darker: #050510;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--darker);
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        /* 主容器 - 自适应PC & iPhone 15 */
+        .app {
+            position: relative;
+            width: 100%;
+            max-width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            margin: 0 auto;
+            overflow: hidden;
+            background: radial-gradient(ellipse at 50% 0%, #0f1035 0%, #08081a 50%, #040410 100%);
+            padding-top: var(--safe-top);
+            padding-bottom: var(--safe-bottom);
+            display: none; /* 初始隐藏，登录成功后显示 */
+        }
+
+        .app.visible {
+            display: block;
+        }
+
+        /* 移动端 - iPhone 15 宽度限定 */
+        @media (max-width: 767px) {
+            .app {
+                max-width: 430px;
+                box-shadow: 0 0 80px rgba(0, 240, 255, 0.08);
+            }
+        }
+
+        /* Canvas 背景动画 */
+        #bgCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* 内容层 */
+        .content {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            padding: 16px 20px;
+        }
+
+        /* 头部标题区 */
+        .header {
+            padding: 8px 0 4px;
+            text-align: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 4px;
+        }
+
+        .logo-hex {
+            width: 36px;
+            height: 36px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-hex::before {
+            content: '';
+            position: absolute;
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--cyan), var(--purple));
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+            animation: hexRotate 4s linear infinite;
+        }
+
+        .logo-hex-inner {
+            position: relative;
+            z-index: 1;
+            width: 26px;
+            height: 26px;
+            background: var(--darker);
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        @keyframes hexRotate {
+            0% { filter: hue-rotate(0deg); }
+            100% { filter: hue-rotate(360deg); }
+        }
+
+        .title {
+            font-size: 22px;
+            font-weight: 700;
+            background: linear-gradient(90deg, var(--cyan), var(--purple), var(--pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 3px;
+        }
+
+        .subtitle {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.4);
+            letter-spacing: 4px;
+            text-transform: uppercase;
+        }
+
+        /* 主卡片区域 - 居中 */
+        .main-card {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        /* 大按钮容器 */
+        .big-btn-wrapper {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        /* 装饰圆环 */
+        .orbit-ring {
+            position: relative;
+            width: 160px;
+            height: 160px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .orbit-ring::before {
+            content: '';
+            position: absolute;
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            border: 1px solid rgba(0, 240, 255, 0.15);
+            animation: ringPulse 3s ease-in-out infinite;
+        }
+
+        .orbit-ring::after {
+            content: '';
+            position: absolute;
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            border: 1px dashed rgba(168, 85, 247, 0.2);
+            animation: ringSpin 8s linear infinite;
+        }
+
+        @keyframes ringPulse {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.08); opacity: 1; }
+        }
+
+        @keyframes ringSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 轨道粒子 */
+        .orbit-dot {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--cyan);
+            box-shadow: 0 0 10px var(--cyan), 0 0 20px var(--cyan);
+            animation: orbitMove 4s linear infinite;
+        }
+
+        @keyframes orbitMove {
+            0% {
+                transform: rotate(0deg) translateX(80px) rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg) translateX(80px) rotate(-360deg);
+            }
+        }
+
+        /* PC 端轨道粒子动画覆盖 */
+        @media (min-width: 768px) {
+            .orbit-dot {
+                animation-name: orbitMove-pc;
+                animation-duration: 4s;
+                animation-timing-function: linear;
+                animation-iteration-count: infinite;
+            }
+        }
+
+        @keyframes orbitMove-pc {
+            0% {
+                transform: rotate(0deg) translateX(100px) rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg) translateX(100px) rotate(-360deg);
+            }
+        }
+
+        /* 移动端横屏轨道粒子动画覆盖 */
+        @media (max-width: 767px) and (orientation: landscape) {
+            .orbit-dot {
+                animation-name: orbitMove-landscape;
+                animation-duration: 4s;
+                animation-timing-function: linear;
+                animation-iteration-count: infinite;
+            }
+        }
+
+        @keyframes orbitMove-landscape {
+            0% {
+                transform: rotate(0deg) translateX(50px) rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg) translateX(50px) rotate(-360deg);
+            }
+        }
+
+        /* 中心图标 */
+        .center-icon {
+            position: relative;
+            z-index: 2;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: rgba(0, 240, 255, 0.08);
+            border: 2px solid rgba(0, 240, 255, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            animation: iconGlow 2s ease-in-out infinite;
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.15), inset 0 0 30px rgba(0, 240, 255, 0.05);
+        }
+
+        @keyframes iconGlow {
+            0%, 100% { box-shadow: 0 0 30px rgba(0, 240, 255, 0.15), inset 0 0 30px rgba(0, 240, 255, 0.05); }
+            50% { box-shadow: 0 0 50px rgba(0, 240, 255, 0.35), inset 0 0 50px rgba(0, 240, 255, 0.12); }
+        }
+
+        /* 主功能按钮 */
+        .cpt-btn {
+            width: 100%;
+            padding: 20px 24px;
+            border-radius: 20px;
+            border: 1px solid rgba(0, 240, 255, 0.25);
+            background: linear-gradient(135deg, rgba(0, 240, 255, 0.1), rgba(168, 85, 247, 0.1));
+            color: #fff;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            position: relative;
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .cpt-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.15), transparent);
+            animation: btnSweep 3s ease-in-out infinite;
+        }
+
+        @keyframes btnSweep {
+            0% { left: -100%; }
+            50% { left: 100%; }
+            100% { left: 100%; }
+        }
+
+        .cpt-btn:active {
+            transform: scale(0.97);
+            background: linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(168, 85, 247, 0.2));
+            border-color: rgba(0, 240, 255, 0.6);
+            box-shadow: 0 0 40px rgba(0, 240, 255, 0.25);
+        }
+
+        .cpt-btn-icon {
+            font-size: 24px;
+            filter: drop-shadow(0 0 6px var(--cyan));
+        }
+
+        .cpt-btn-text {
+            text-align: left;
+            line-height: 1.3;
+        }
+
+        .cpt-btn-title {
+            font-size: 17px;
+            font-weight: 700;
+            background: linear-gradient(90deg, var(--cyan), #fff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .cpt-btn-sub {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.5);
+            letter-spacing: 1px;
+        }
+
+        /* 奥维转换按钮紫色主题 */
+        .ovital-btn {
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.1), rgba(236, 72, 153, 0.1));
+            border-color: rgba(168, 85, 247, 0.25);
+        }
+
+        .ovital-btn::before {
+            background: linear-gradient(90deg, transparent, rgba(168, 85, 247, 0.15), transparent);
+        }
+
+        .ovital-btn:active {
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(236, 72, 153, 0.2));
+            border-color: rgba(168, 85, 247, 0.6);
+            box-shadow: 0 0 40px rgba(168, 85, 247, 0.25);
+        }
+
+        .ovital-btn .cpt-btn-title {
+            background: linear-gradient(90deg, var(--purple), #fff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .ovital-btn .cpt-btn-icon {
+            filter: drop-shadow(0 0 6px var(--purple));
+        }
+
+        /* 坐标查询按钮绿色主题 */
+        .coord-btn {
+            background: linear-gradient(135deg, rgba(0, 230, 118, 0.1), rgba(0, 200, 150, 0.1));
+            border-color: rgba(0, 230, 118, 0.25);
+        }
+
+        .coord-btn::before {
+            background: linear-gradient(90deg, transparent, rgba(0, 230, 118, 0.15), transparent);
+        }
+
+        .coord-btn:active {
+            background: linear-gradient(135deg, rgba(0, 230, 118, 0.2), rgba(0, 200, 150, 0.2));
+            border-color: rgba(0, 230, 118, 0.6);
+            box-shadow: 0 0 40px rgba(0, 230, 118, 0.25);
+        }
+
+        .coord-btn .cpt-btn-title {
+            background: linear-gradient(135deg, #00e676, #00c89a);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .coord-btn .cpt-btn-icon {
+            filter: drop-shadow(0 0 6px #00e676);
+        }
+
+        /* 测量成果处理按钮金色主题 */
+        .measure-btn {
+            background: linear-gradient(135deg, rgba(255, 180, 0, 0.1), rgba(255, 140, 0, 0.1));
+            border-color: rgba(255, 180, 0, 0.25);
+        }
+
+        .measure-btn::before {
+            background: linear-gradient(90deg, transparent, rgba(255, 180, 0, 0.15), transparent);
+        }
+
+        .measure-btn:active {
+            background: linear-gradient(135deg, rgba(255, 180, 0, 0.2), rgba(255, 140, 0, 0.2));
+            border-color: rgba(255, 180, 0, 0.6);
+            box-shadow: 0 0 40px rgba(255, 180, 0, 0.25);
+        }
+
+        .measure-btn .cpt-btn-title {
+            background: linear-gradient(135deg, #ffb400, #ff8c00);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .measure-btn .cpt-btn-icon {
+            filter: drop-shadow(0 0 6px #ffb400);
+        }
+
+        /* 平台标题 */
+        .platform-header {
+            text-align: center;
+            padding: 20px 0 10px;
+        }
+
+        .company-name {
+            font-size: 22px;
+            font-weight: 700;
+            background: linear-gradient(90deg, var(--cyan), var(--purple), var(--pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 4px;
+            text-shadow: 0 0 20px rgba(0, 240, 255, 0.3);
+            margin-bottom: 8px;
+        }
+
+        .platform-title {
+            font-size: 15px;
+            color: rgba(255, 255, 255, 0.6);
+            letter-spacing: 5px;
+            text-transform: uppercase;
+        }
+
+        /* 底部区域 */
+        .bottom-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: auto;
+            padding-top: 10px;
+        }
+
+        /* 底部导航 */
+        .nav-bar {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 8px 0 2px;
+            margin-top: 2px;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .nav-icon {
+            width: 22px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: all 0.3s ease;
+        }
+
+        .nav-label {
+            font-size: 9px;
+            color: rgba(255, 255, 255, 0.35);
+            letter-spacing: 0.5px;
+            transition: all 0.3s ease;
+        }
+
+        .nav-item.active .nav-icon {
+            filter: drop-shadow(0 0 6px var(--cyan));
+            transform: translateY(-2px);
+        }
+
+        .nav-item.active .nav-label {
+            color: var(--cyan);
+        }
+
+        /* 粒子效果容器 */
+        .particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .particle {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            border-radius: 50%;
+            background: var(--cyan);
+            animation: floatUp var(--dur) ease-in infinite;
+            animation-delay: var(--delay);
+            opacity: 0;
+        }
+
+        @keyframes floatUp {
+            0% {
+                transform: translateY(100vh) scale(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100px) scale(1.5);
+                opacity: 0;
+            }
+        }
+
+        /* 扫描线效果 */
+        .scanline {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.15), transparent);
+            animation: scanDown 3s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        @keyframes scanDown {
+            0% { top: 0%; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+
+        /* 网格背景 */
+        .grid-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.03;
+            background-image:
+                linear-gradient(rgba(0, 240, 255, 0.5) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 240, 255, 0.5) 1px, transparent 1px);
+            background-size: 40px 40px;
+            mask-image: radial-gradient(ellipse at 50% 40%, black 40%, transparent 70%);
+            -webkit-mask-image: radial-gradient(ellipse at 50% 40%, black 40%, transparent 70%);
+        }
+
+        /* ========== PC 桌面端适配 (≥768px) ========== */
+        @media (min-width: 768px) {
+            .app {
+                max-width: 100%;
+                box-shadow: none;
+            }
+
+            .content {
+                max-width: 900px;
+                margin: 0 auto;
+                padding: 24px 40px;
+            }
+
+            /* PC 端头部 */
+            .header {
+                padding: 16px 0 8px;
+            }
+
+            .logo-hex {
+                width: 48px;
+                height: 48px;
+            }
+            .logo-hex::before {
+                width: 48px;
+                height: 48px;
+            }
+            .logo-hex-inner {
+                width: 34px;
+                height: 34px;
+                font-size: 18px;
+            }
+
+            .title {
+                font-size: 30px;
+                letter-spacing: 5px;
+            }
+
+            .subtitle {
+                font-size: 13px;
+                letter-spacing: 6px;
+            }
+
+            /* PC 端公司标题 */
+            .platform-header {
+                padding: 28px 0 16px;
+            }
+
+            .company-name {
+                font-size: 28px;
+                letter-spacing: 6px;
+            }
+
+            .platform-title {
+                font-size: 17px;
+                letter-spacing: 7px;
+            }
+
+            /* PC 端主卡片 - 居中限制宽度 */
+            .main-card {
+                margin-top: 20px;
+                max-width: 560px;
+                margin-left: auto;
+                margin-right: auto;
+                width: 100%;
+            }
+
+            /* PC 端轨道动画放大 */
+            .orbit-ring {
+                width: 200px;
+                height: 200px;
+            }
+            .orbit-ring::before {
+                width: 200px;
+                height: 200px;
+            }
+            .orbit-ring::after {
+                width: 160px;
+                height: 160px;
+            }
+
+            .center-icon {
+                width: 100px;
+                height: 100px;
+                font-size: 44px;
+            }
+
+            /* PC 端按钮 */
+            .cpt-btn {
+                padding: 24px 32px;
+                border-radius: 24px;
+                font-size: 20px;
+                gap: 16px;
+            }
+            .cpt-btn-icon {
+                font-size: 30px;
+            }
+            .cpt-btn-title {
+                font-size: 20px;
+            }
+            .cpt-btn-sub {
+                font-size: 13px;
+            }
+
+            .cpt-btn:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 8px 40px rgba(0, 240, 255, 0.2);
+                border-color: rgba(0, 240, 255, 0.5);
+            }
+
+            .ovital-btn:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 8px 40px rgba(168, 85, 247, 0.2);
+                border-color: rgba(168, 85, 247, 0.5);
+            }
+
+            .coord-btn:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 8px 40px rgba(0, 230, 118, 0.2);
+                border-color: rgba(0, 230, 118, 0.5);
+            }
+
+            .measure-btn:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 8px 40px rgba(255, 180, 0, 0.2);
+                border-color: rgba(255, 180, 0, 0.5);
+            }
+
+            /* PC 端底部 */
+            .bottom-section {
+                gap: 16px;
+                margin-top: auto;
+                padding-top: 20px;
+            }
+
+            .nav-bar {
+                justify-content: center;
+                gap: 40px;
+                padding: 12px 0 4px;
+            }
+
+            .nav-item {
+                gap: 6px;
+                cursor: pointer;
+                transition: all 0.3s ease;
+            }
+            .nav-item:hover .nav-label {
+                color: rgba(255, 255, 255, 0.7);
+            }
+            .nav-item:hover .nav-icon {
+                transform: translateY(-2px);
+                filter: drop-shadow(0 0 8px rgba(0, 240, 255, 0.3));
+            }
+            .nav-icon {
+                width: 28px;
+                height: 28px;
+                font-size: 22px;
+            }
+            .nav-label {
+                font-size: 11px;
+            }
+
+            /* PC 端扫描线更宽 */
+            .scanline {
+                height: 3px;
+            }
+        }
+
+        /* ========== 大屏优化 (≥1200px) ========== */
+        @media (min-width: 1200px) {
+            .content {
+                max-width: 1000px;
+            }
+
+            .main-card {
+                max-width: 640px;
+            }
+
+            .company-name {
+                font-size: 32px;
+            }
+
+            .cpt-btn {
+                padding: 28px 36px;
+            }
+
+            .cpt-btn-title {
+                font-size: 22px;
+            }
+        }
+
+        /* ========== 移动端横屏适配 ========== */
+        @media (max-width: 767px) and (orientation: landscape) {
+            .app {
+                max-width: 100%;
+                max-height: 430px;
+            }
+
+            .content {
+                padding: 8px 16px;
+            }
+
+            .platform-header {
+                padding: 8px 0 4px;
+            }
+            .company-name {
+                font-size: 16px;
+            }
+            .platform-title {
+                font-size: 11px;
+                letter-spacing: 3px;
+            }
+
+            .main-card {
+                margin-top: 0;
+            }
+            .orbit-ring {
+                width: 100px;
+                height: 100px;
+            }
+            .orbit-ring::before {
+                width: 100px;
+                height: 100px;
+            }
+            .orbit-ring::after {
+                width: 80px;
+                height: 80px;
+            }
+            .center-icon {
+                width: 50px;
+                height: 50px;
+                font-size: 24px;
+            }
+
+            .big-btn-wrapper {
+                gap: 10px;
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            .cpt-btn {
+                flex: 1;
+                min-width: 180px;
+                padding: 12px 16px;
+                border-radius: 16px;
+                font-size: 14px;
+            }
+            .cpt-btn-icon {
+                font-size: 18px;
+            }
+            .cpt-btn-title {
+                font-size: 13px;
+            }
+            .cpt-btn-sub {
+                font-size: 9px;
+            }
+
+            .bottom-section {
+                margin-top: 0;
+                padding-top: 4px;
+            }
+            .nav-bar {
+                padding: 4px 0 0;
+            }
+        }
+
+        /* ========== 登录弹窗 - 全息赛博朋克风格 ========== */
+        .login-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(ellipse at center, rgba(5,5,25,0.88) 0%, rgba(0,0,0,0.96) 100%);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            z-index: 100;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            animation: overlayFadeIn 0.6s ease-out;
+        }
+
+        @keyframes overlayFadeIn {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+
+        .login-panel {
+            position: relative;
+            width: 380px; max-width: 92vw;
+            background: linear-gradient(160deg, rgba(15,20,45,0.7) 0%, rgba(5,8,25,0.85) 50%, rgba(10,15,40,0.75) 100%);
+            border-radius: 24px;
+            padding: 44px 34px 36px;
+            border: 1.5px solid rgba(0, 255, 200, 0.18);
+            box-shadow:
+                0 0 80px rgba(0, 255, 200, 0.06),
+                0 0 150px rgba(0, 200, 255, 0.04),
+                0 20px 60px rgba(0, 0, 0, 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.04),
+                inset 0 0 60px rgba(0, 255, 200, 0.02);
+            animation: panelEntry 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+            overflow: visible;
+        }
+
+        @keyframes panelEntry {
+            0% { transform: scale(0.8) translateY(40px) rotateX(10deg); opacity: 0; filter: blur(10px); }
+            100% { transform: scale(1) translateY(0) rotateX(0deg); opacity: 1; filter: blur(0); }
+        }
+
+        /* 外发光边框脉冲 */
+        .login-panel::before {
+            content: '';
+            position: absolute; inset: -2px;
+            border-radius: 26px;
+            padding: 2px;
+            background: linear-gradient(135deg, rgba(0,255,200,0.4), transparent 30%, transparent 60%, rgba(0,200,255,0.4));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            animation: panelBorderPulse 4s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes panelBorderPulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        /* 全息网格装饰 */
+        .login-holo-grid {
+            position: absolute; inset: 0; border-radius: 24px;
+            pointer-events: none; overflow: hidden; opacity: 0.04;
+            background-image:
+                repeating-linear-gradient(0deg, transparent, transparent 4px, rgba(0,255,200,0.8) 4px, rgba(0,255,200,0.8) 5px),
+                repeating-linear-gradient(90deg, transparent, transparent 4px, rgba(0,255,200,0.8) 4px, rgba(0,255,200,0.8) 5px);
+        }
+
+        /* 登录图标区域 - 全息菱形 */
+        .login-icon-wrap {
+            position: relative;
+            width: 80px; height: 80px;
+            margin: 0 auto 22px;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        .login-icon-outer {
+            position: absolute;
+            width: 80px; height: 80px;
+            border: 1.5px solid rgba(0,255,200,0.3);
+            transform: rotate(45deg);
+            animation: diamondRotate 8s linear infinite;
+            border-radius: 8px;
+        }
+
+        .login-icon-outer:nth-child(2) {
+            width: 62px; height: 62px;
+            border-color: rgba(0,200,255,0.25);
+            animation-direction: reverse;
+            animation-duration: 6s;
+            border-radius: 6px;
+        }
+
+        @keyframes diamondRotate {
+            0% { transform: rotate(45deg); }
+            100% { transform: rotate(405deg); }
+        }
+
+        .login-icon-core {
+            position: relative; z-index: 1;
+            width: 44px; height: 44px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(0,255,200,0.2) 0%, rgba(0,200,255,0.05) 60%, transparent 100%);
+            border: 1.5px solid rgba(0,255,200,0.5);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px;
+            box-shadow:
+                0 0 30px rgba(0,255,200,0.25),
+                0 0 60px rgba(0,200,255,0.1),
+                inset 0 0 20px rgba(0,255,200,0.1);
+            animation: coreBreath 2.5s ease-in-out infinite;
+        }
+
+        @keyframes coreBreath {
+            0%, 100% {
+                box-shadow: 0 0 30px rgba(0,255,200,0.25), 0 0 60px rgba(0,200,255,0.1), inset 0 0 20px rgba(0,255,200,0.1);
+                border-color: rgba(0,255,200,0.5);
+            }
+            50% {
+                box-shadow: 0 0 55px rgba(0,255,200,0.45), 0 0 100px rgba(0,200,255,0.2), inset 0 0 35px rgba(0,255,200,0.2);
+                border-color: rgba(0,255,200,0.9);
+            }
+        }
+
+        /* 标题 */
+        .login-title {
+            text-align: center; margin-bottom: 4px;
+            font-size: 22px; font-weight: 700;
+            background: linear-gradient(90deg, #00ffc8, #00d4ff, #00ffc8);
+            background-size: 200% auto;
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 5px;
+            animation: titleShimmer 3s linear infinite;
+        }
+
+        @keyframes titleShimmer {
+            0% { background-position: 0% center; }
+            100% { background-position: 200% center; }
+        }
+
+        .login-subtitle {
+            text-align: center; margin-bottom: 28px;
+            font-size: 10px; color: rgba(0,255,200,0.3);
+            letter-spacing: 4px; text-transform: uppercase;
+        }
+
+        /* 输入框组 */
+        .input-group {
+            position: relative; margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block; font-size: 10px;
+            color: rgba(0,255,200,0.45);
+            margin-bottom: 8px; letter-spacing: 3px;
+            font-weight: 500; text-transform: uppercase;
+        }
+
+        .input-wrap {
+            position: relative;
+            display: flex; align-items: center;
+        }
+
+        .input-wrap .input-icon {
+            position: absolute; left: 16px;
+            font-size: 18px; color: rgba(0,255,200,0.4);
+            pointer-events: none; z-index: 1;
+            transition: color 0.4s, filter 0.4s;
+        }
+
+        .input-wrap input {
+            width: 100%;
+            padding: 16px 18px 16px 48px;
+            border-radius: 14px;
+            border: 1px solid rgba(0,255,200,0.12);
+            background: rgba(8,12,30,0.7);
+            color: #d0fff0;
+            font-size: 18px;
+            font-family: 'SF Mono', 'Consolas', 'Courier New', monospace;
+            letter-spacing: 6px;
+            outline: none;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            caret-color: #00ffc8;
+        }
+
+        .input-wrap input:focus {
+            border-color: rgba(0,255,200,0.6);
+            box-shadow:
+                0 0 30px rgba(0,255,200,0.12),
+                0 0 60px rgba(0,200,255,0.06),
+                inset 0 0 30px rgba(0,255,200,0.04);
+            background: rgba(10,18,40,0.8);
+            letter-spacing: 8px;
+        }
+
+        .input-wrap input:focus ~ .input-icon {
+            color: rgba(0,255,200,0.8);
+            filter: drop-shadow(0 0 8px rgba(0,255,200,0.6));
+        }
+
+        .input-wrap input::placeholder {
+            color: rgba(0,255,200,0.15);
+            letter-spacing: 3px;
+            font-size: 14px;
+        }
+
+        /* 输入框底部发光指示线 */
+        .input-border-line {
+            position: absolute; bottom: -1px; left: 50%;
+            width: 0; height: 2px;
+            background: linear-gradient(90deg, transparent, #00ffc8, #00d4ff, transparent);
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1), left 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: translateX(-50%);
+            border-radius: 2px;
+            box-shadow: 0 0 10px rgba(0,255,200,0.6);
+        }
+
+        .input-wrap input:focus ~ .input-border-line {
+            width: 90%;
+        }
+
+        /* 登录按钮 */
+        .login-submit-btn {
+            width: 100%; padding: 16px;
+            border: none; border-radius: 14px;
+            background: linear-gradient(135deg, rgba(0,255,200,0.15) 0%, rgba(0,200,255,0.1) 50%, rgba(0,255,200,0.12) 100%);
+            border: 1px solid rgba(0,255,200,0.3);
+            color: #e0fff8;
+            font-size: 17px; font-weight: 700;
+            letter-spacing: 6px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative; overflow: hidden;
+            margin-top: 12px;
+            text-shadow: 0 0 20px rgba(0,255,200,0.3);
+        }
+
+        .login-submit-btn::before {
+            content: '';
+            position: absolute; top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0,255,200,0.12), transparent);
+            animation: btnSweep 2.5s ease-in-out infinite;
+        }
+
+        .login-submit-btn::after {
+            content: '';
+            position: absolute; inset: 0; border-radius: 14px;
+            background: linear-gradient(135deg, rgba(0,255,200,0) 40%, rgba(0,255,200,0.08) 50%, rgba(0,255,200,0) 60%);
+            background-size: 200% 200%;
+            animation: btnShine 3s ease-in-out infinite;
+        }
+
+        @keyframes btnShine {
+            0%, 100% { background-position: 0% 0%; }
+            50% { background-position: 100% 100%; }
+        }
+
+        .login-submit-btn:hover {
+            background: linear-gradient(135deg, rgba(0,255,200,0.25) 0%, rgba(0,200,255,0.18) 50%, rgba(0,255,200,0.2) 100%);
+            border-color: rgba(0,255,200,0.7);
+            box-shadow:
+                0 0 50px rgba(0,255,200,0.2),
+                0 0 100px rgba(0,200,255,0.1),
+                0 8px 30px rgba(0,0,0,0.3);
+            transform: translateY(-2px);
+            text-shadow: 0 0 30px rgba(0,255,200,0.6);
+            letter-spacing: 8px;
+        }
+
+        .login-submit-btn:active {
+            transform: scale(0.96);
+            transition: transform 0.1s;
+        }
+
+        /* 错误提示 */
+        .login-error {
+            text-align: center; font-size: 12px;
+            color: #ff5068;
+            margin-top: 12px; min-height: 20px;
+            letter-spacing: 1.5px;
+            text-shadow: 0 0 10px rgba(255,80,104,0.4);
+        }
+
+        @keyframes errorShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
+        }
+
+        /* 全息角标装饰 */
+        .login-corner {
+            position: absolute; width: 24px; height: 24px;
+            border-color: rgba(0,255,200,0.4);
+            border-style: solid; pointer-events: none;
+        }
+        .login-corner.tl { top: 14px; left: 14px; border-width: 2px 0 0 2px; border-radius: 4px 0 0 0; }
+        .login-corner.tr { top: 14px; right: 14px; border-width: 2px 2px 0 0; border-radius: 0 4px 0 0; }
+        .login-corner.bl { bottom: 14px; left: 14px; border-width: 0 0 2px 2px; border-radius: 0 0 0 4px; }
+        .login-corner.br { bottom: 14px; right: 14px; border-width: 0 2px 2px 0; border-radius: 0 0 4px 0; }
+
+        /* 全息扫描线 */
+        .login-scanline {
+            position: absolute; top: 0; left: 0; width: 100%; height: 1.5px;
+            background: linear-gradient(90deg, transparent, rgba(0,255,200,0.25) 30%, rgba(0,200,255,0.35) 50%, rgba(0,255,200,0.25) 70%, transparent);
+            animation: loginScanDown 3.5s linear infinite;
+            pointer-events: none;
+            box-shadow: 0 0 8px rgba(0,255,200,0.3);
+        }
+
+        @keyframes loginScanDown {
+            0% { top: 0%; opacity: 0; }
+            5% { opacity: 1; }
+            95% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+
+        /* 隐藏登录 */
+        .login-overlay.hidden {
+            animation: overlayFadeOut 0.5s ease-in forwards;
+            pointer-events: none;
+        }
+
+        @keyframes overlayFadeOut {
+            0% { opacity: 1; }
+            100% { opacity: 0; filter: blur(8px); }
+        }
+
+        /* 成功提示 */
+        .login-success-flash {
+            position: fixed; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 56px;
+            z-index: 200;
+            pointer-events: none;
+            animation: successPop 0.8s ease-out forwards;
+            filter: drop-shadow(0 0 30px rgba(0,255,200,0.8));
+        }
+
+        @keyframes successPop {
+            0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0; }
+            25% { transform: translate(-50%, -50%) scale(1.4); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(2.5); opacity: 0; }
+        }
+
+        /* 粒子点阵装饰 */
+        .login-dots {
+            position: absolute; top: 20px; right: -15px;
+            width: 60px; height: 60px; pointer-events: none; opacity: 0.15;
+            display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr);
+            gap: 6px; animation: dotsFloat 5s ease-in-out infinite;
+        }
+        .login-dots span {
+            width: 4px; height: 4px; border-radius: 50%;
+            background: #00ffc8; display: block;
+        }
+
+        @keyframes dotsFloat {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(5deg); }
+        }
+
+        /* ===== 登录层粒子背景 Canvas ===== */
+        #loginBgCanvas {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0; pointer-events: none;
+        }
+
+        /* 登录层网格背景 */
+        .login-grid-bg {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none; z-index: 0;
+            opacity: 0.025;
+            background-image:
+                linear-gradient(rgba(0,255,200,0.5) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,255,200,0.5) 1px, transparent 1px);
+            background-size: 40px 40px;
+            mask-image: radial-gradient(ellipse at 50% 50%, black 30%, transparent 65%);
+            -webkit-mask-image: radial-gradient(ellipse at 50% 50%, black 30%, transparent 65%);
+        }
+
+        /* 登录层上升粒子 */
+        .login-particles {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none; z-index: 0;
+        }
+
+        .login-particle {
+            position: absolute;
+            width: 2px; height: 2px;
+            border-radius: 50%;
+            background: #00ffc8;
+            animation: loginFloatUp var(--dur) ease-in infinite;
+            animation-delay: var(--delay);
+            opacity: 0;
+        }
+
+        @keyframes loginFloatUp {
+            0% {
+                transform: translateY(100vh) scale(0);
+                opacity: 0;
+            }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% {
+                transform: translateY(-100px) scale(1.5);
+                opacity: 0;
+            }
+        }
+
+        /* ===== 登录窗口上方两行文字 ===== */
+        .login-header-text {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            width: 380px;
+            max-width: 92vw;
+            margin-bottom: 20px;
+            animation: headerTextEntry 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes headerTextEntry {
+            0% { transform: translateY(-40px); opacity: 0; filter: blur(10px); }
+            100% { transform: translateY(0); opacity: 1; filter: blur(0); }
+        }
+
+        .login-header-line1 {
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: 4px;
+            background: linear-gradient(90deg, #00ffc8, #00d4ff, #00ffc8);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: headerTextShimmer 3s linear infinite;
+            margin-bottom: 6px;
+            line-height: 1.4;
+        }
+
+        .login-header-line2 {
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 3px;
+            color: rgba(0, 255, 200, 0.55);
+            text-shadow: 0 0 15px rgba(0, 255, 200, 0.2);
+            line-height: 1.4;
+        }
+
+        @keyframes headerTextShimmer {
+            0% { background-position: 0% center; }
+            100% { background-position: 200% center; }
+        }
+
+        /* PC 端登录面板适配 */
+        @media (min-width: 768px) {
+            .login-panel {
+                width: 440px;
+                padding: 52px 44px 44px;
+                border-radius: 28px;
+            }
+            .login-panel::before {
+                border-radius: 30px;
+            }
+            .login-title { font-size: 26px; letter-spacing: 8px; }
+            .login-subtitle { font-size: 11px; letter-spacing: 5px; margin-bottom: 32px; }
+            .login-icon-wrap { width: 90px; height: 90px; margin-bottom: 26px; }
+            .login-icon-outer { width: 90px; height: 90px; }
+            .login-icon-outer:nth-child(2) { width: 70px; height: 70px; }
+            .login-icon-core { width: 50px; height: 50px; font-size: 26px; }
+            .input-wrap input { padding: 18px 20px 18px 52px; font-size: 20px; letter-spacing: 8px; }
+            .input-wrap .input-icon { left: 18px; font-size: 20px; }
+            .input-group label { font-size: 11px; letter-spacing: 4px; }
+            .login-submit-btn { padding: 18px; font-size: 18px; letter-spacing: 8px; }
+            .login-corner { width: 30px; height: 30px; }
+            .login-corner.tl { top: 18px; left: 18px; }
+            .login-corner.tr { top: 18px; right: 18px; }
+            .login-corner.bl { bottom: 18px; left: 18px; }
+            .login-corner.br { bottom: 18px; right: 18px; }
+            .login-dots { top: 28px; right: -20px; width: 70px; height: 70px; }
+            .login-header-text { margin-bottom: 26px; }
+            .login-header-line1 { font-size: 20px; letter-spacing: 6px; }
+            .login-header-line2 { font-size: 15px; letter-spacing: 5px; }
+        }
+
+        /* ========== iPhone 15 竖屏微调 (390-430px) ========== */
+        @media (max-width: 430px) and (orientation: portrait) {
+            .title {
+                font-size: 22px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 登录密码弹窗 - 全息赛博朋克风格 -->
+    <div class="login-overlay" id="loginOverlay">
+        <!-- 登录层粒子背景Canvas -->
+        <canvas id="loginBgCanvas"></canvas>
+        <!-- 登录层网格背景 -->
+        <div class="login-grid-bg"></div>
+        <!-- 登录层上升粒子 -->
+        <div class="login-particles" id="loginParticles"></div>
+
+        <!-- 登录窗口上方两行文字 -->
+        <div class="login-header-text">
+            <div class="login-header-line1">苏州国顺地质钻探工程有限公司</div>
+            <div class="login-header-line2">移动数据处理平台V2.0</div>
+        </div>
+
+        <div class="login-panel-wrapper">
+        <div class="login-panel">
+            <!-- 全息角标 -->
+            <div class="login-corner tl"></div>
+            <div class="login-corner tr"></div>
+            <div class="login-corner bl"></div>
+            <div class="login-corner br"></div>
+            <!-- 扫描线 -->
+            <div class="login-scanline"></div>
+            <!-- 网格背景 -->
+            <div class="login-holo-grid"></div>
+            <!-- 粒子点阵 -->
+            <div class="login-dots">
+                <span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span>
+            </div>
+
+            <!-- 图标 - 全息菱形 -->
+            <div class="login-icon-wrap">
+                <div class="login-icon-outer"></div>
+                <div class="login-icon-outer"></div>
+                <div class="login-icon-core">🔐</div>
+            </div>
+
+            <!-- 标题 -->
+            <div class="login-title">安全验证</div>
+            <div class="login-subtitle">SECURITY VERIFICATION</div>
+
+            <!-- 密码 -->
+            <div class="input-group">
+                <label>访问密码</label>
+                <div class="input-wrap">
+                    <span class="input-icon">🔑</span>
+                    <input type="password" id="loginPass" placeholder="请输入访问密码" autocomplete="off">
+                    <div class="input-border-line"></div>
+                </div>
+            </div>
+
+            <!-- 登录按钮 -->
+            <button class="login-submit-btn" onclick="doLogin()">授 权 访 问</button>
+
+            <!-- 错误提示 -->
+            <div class="login-error" id="loginError"></div>
+        </div>
+        </div>
+    </div>
+
+    <div class="app" id="app">
+        <!-- 网格背景 -->
+        <div class="grid-bg"></div>
+
+        <!-- 扫描线 -->
+        <div class="scanline"></div>
+
+        <!-- Canvas 粒子背景 -->
+        <canvas id="bgCanvas"></canvas>
+
+        <!-- 上升粒子 -->
+        <div class="particles" id="particles"></div>
+
+        <!-- 内容层 -->
+        <div class="content">
+            <!-- 平台标题 -->
+            <div class="platform-header">
+                <div class="company-name">苏州国顺地质钻探工程有限公司</div>
+                <div class="platform-title">移动端外业数据处理平台V2.0</div>
+            </div>
+
+            <!-- 主内容 - 静力触探按钮 -->
+            <div class="main-card">
+                <div class="big-btn-wrapper">
+                    <!-- 装饰轨道动画 -->
+                    <div class="orbit-ring">
+                        <div class="orbit-dot"></div>
+                        <div class="center-icon">📐</div>
+                    </div>
+
+                    <!-- 静力触探绘图程序按钮 -->
+                    <button class="cpt-btn" onclick="openCPT()">
+                        <span class="cpt-btn-icon">📊</span>
+                        <span class="cpt-btn-text">
+                            <div class="cpt-btn-title">静力触探绘图程序</div>
+                            <div class="cpt-btn-sub">Cone Penetration Test Plotting</div>
+                        </span>
+                    </button>
+
+                    <!-- 奥维转换程序按钮 -->
+                    <button class="cpt-btn ovital-btn" onclick="openOvital()">
+                        <span class="cpt-btn-icon">🗺️</span>
+                        <span class="cpt-btn-text">
+                            <div class="cpt-btn-title">奥维转换程序</div>
+                            <div class="cpt-btn-sub">Ovital Map Converter</div>
+                        </span>
+                    </button>
+
+                    <!-- 独立坐标查询系统按钮 -->
+                    <button class="cpt-btn coord-btn" onclick="openCoordQuery()">
+                        <span class="cpt-btn-icon">🌐</span>
+                        <span class="cpt-btn-text">
+                            <div class="cpt-btn-title">独立坐标查询系统</div>
+                            <div class="cpt-btn-sub">Coordinate Query System</div>
+                        </span>
+                    </button>
+
+                    <!-- 测量成果处理按钮 -->
+                    <button class="cpt-btn measure-btn" onclick="openMeasure()">
+                        <span class="cpt-btn-icon">📏</span>
+                        <span class="cpt-btn-text">
+                            <div class="cpt-btn-title">测量成果处理</div>
+                            <div class="cpt-btn-sub">Survey Data Processor</div>
+                        </span>
+                    </button>
+
+                </div>
+            </div>
+
+            <!-- 底部 -->
+            <div class="bottom-section">
+                <!-- 底部导航 -->
+                <div class="nav-bar">
+                    <div class="nav-item active" onclick="switchNav(this)">
+                        <div class="nav-icon">🏠</div>
+                        <span class="nav-label">首页</span>
+                    </div>
+                    <div class="nav-item" onclick="switchNav(this)">
+                        <div class="nav-icon">📐</div>
+                        <span class="nav-label">触探</span>
+                    </div>
+                    <div class="nav-item" onclick="switchNav(this)">
+                        <div class="nav-icon">📊</div>
+                        <span class="nav-label">数据</span>
+                    </div>
+                    <div class="nav-item" onclick="switchNav(this)">
+                        <div class="nav-icon">⚙️</div>
+                        <span class="nav-label">设置</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== 登录验证 ==========
+        const VALID_PASSWORD = '000000';
+
+        let loginAttempts = 0;
+        let isLoggedIn = false;
+
+        function doLogin() {
+            const pass = document.getElementById('loginPass').value.trim();
+            const errorEl = document.getElementById('loginError');
+
+            if (!pass) {
+                errorEl.textContent = '⚠ 请输入访问密码';
+                errorEl.style.animation = 'none';
+                void errorEl.offsetWidth;
+                errorEl.style.animation = 'errorShake 0.5s ease';
+                return;
+            }
+
+            if (pass === VALID_PASSWORD) {
+                // 登录成功
+                isLoggedIn = true;
+                loginAttempts = 0;
+                errorEl.textContent = '';
+                // 会话级登录状态（关闭标签页后失效）
+                sessionStorage.setItem('gsh_logged_in', 'true');
+
+                // 显示主页并初始化动画
+                const appEl = document.getElementById('app');
+                appEl.classList.add('visible');
+                ensureMainInit();
+
+                // 成功动画
+                const flash = document.createElement('div');
+                flash.className = 'login-success-flash';
+                flash.textContent = '✅';
+                document.body.appendChild(flash);
+                setTimeout(() => flash.remove(), 800);
+
+                // 隐藏登录弹窗
+                setTimeout(() => {
+                    document.getElementById('loginOverlay').classList.add('hidden');
+                    setTimeout(() => {
+                        document.getElementById('loginOverlay').style.display = 'none';
+                    }, 500);
+                }, 400);
+
+            } else {
+                // 登录失败
+                loginAttempts++;
+                const remain = Math.max(0, 5 - loginAttempts);
+                if (remain > 0) {
+                    errorEl.textContent = '❌ 密码错误，剩余尝试 ' + remain + ' 次';
+                } else {
+                    errorEl.textContent = '🔒 尝试次数过多，请60秒后重试';
+                    document.querySelector('.login-submit-btn').disabled = true;
+                    document.querySelector('.login-submit-btn').style.opacity = '0.4';
+                    setTimeout(() => {
+                        loginAttempts = 0;
+                        const btn = document.querySelector('.login-submit-btn');
+                        if (btn) { btn.disabled = false; btn.style.opacity = '1'; }
+                        errorEl.textContent = '';
+                    }, 60000);
+                }
+                errorEl.style.animation = 'none';
+                void errorEl.offsetWidth;
+                errorEl.style.animation = 'errorShake 0.5s ease';
+
+                // 输入框抖动
+                document.getElementById('loginPass').style.animation = 'errorShake 0.5s ease';
+                setTimeout(() => { document.getElementById('loginPass').style.animation = ''; }, 500);
+            }
+        }
+
+        // 回车键登录
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !isLoggedIn) {
+                doLogin();
+            }
+        });
+
+        // ========== Canvas 背景动画 ==========
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let particles = [];
+        let connections = [];
+
+        function resizeCanvas() {
+            const app = document.getElementById('app');
+            width = app.clientWidth;
+            height = app.clientHeight;
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            canvas.style.width = width + 'px';
+            canvas.style.height = height + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.vx = (Math.random() - 0.5) * 0.4;
+                this.vy = (Math.random() - 0.5) * 0.4;
+                this.size = Math.random() * 1.8 + 0.5;
+                this.opacity = Math.random() * 0.5 + 0.2;
+                this.opacitySpeed = (Math.random() - 0.5) * 0.005;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.opacity += this.opacitySpeed;
+
+                if (this.opacity <= 0.1 || this.opacity >= 0.8) {
+                    this.opacitySpeed *= -1;
+                }
+
+                if (this.x < -20) this.x = width + 20;
+                if (this.x > width + 20) this.x = -20;
+                if (this.y < -20) this.y = height + 20;
+                if (this.y > height + 20) this.y = -20;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(0, 240, 255, ${this.opacity})`;
+                ctx.fill();
+
+                // 光晕
+                const gradient = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.size * 3);
+                gradient.addColorStop(0, `rgba(0, 240, 255, ${this.opacity * 0.4})`);
+                gradient.addColorStop(1, 'rgba(0, 240, 255, 0)');
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size * 3, 0, Math.PI * 2);
+                ctx.fillStyle = gradient;
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            resizeCanvas();
+            const count = Math.floor((width * height) / 8000);
+            particles = [];
+            for (let i = 0; i < count; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function drawConnections() {
+            const maxDist = 120;
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+
+                    if (dist < maxDist) {
+                        const opacity = (1 - dist / maxDist) * 0.12;
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.strokeStyle = `rgba(0, 240, 255, ${opacity})`;
+                        ctx.lineWidth = 0.5;
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+
+            drawConnections();
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            const count = Math.floor((width * height) / 8000);
+            while (particles.length < count) particles.push(new Particle());
+            while (particles.length > count && particles.length > 10) particles.pop();
+        });
+
+        // ========== 上升粒子效果 ==========
+        function createFloatingParticles() {
+            const container = document.getElementById('particles');
+            for (let i = 0; i < 25; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.setProperty('--dur', (Math.random() * 6 + 4) + 's');
+                particle.style.setProperty('--delay', (Math.random() * 6) + 's');
+                particle.style.width = (Math.random() * 3 + 1) + 'px';
+                particle.style.height = particle.style.width;
+                particle.style.background = i % 3 === 0 ? '#a855f7' : i % 3 === 1 ? '#ec4899' : '#00f0ff';
+                container.appendChild(particle);
+            }
+        }
+
+        // ========== 打开静力触探绘图程序 ==========
+        function openCPT() {
+            // 按钮点击动画
+            const btn = event?.target?.closest('.cpt-btn');
+            if (btn) {
+                btn.style.transform = 'scale(0.95)';
+                setTimeout(() => { btn.style.transform = ''; }, 150);
+            }
+
+            // 闪光效果
+            const app = document.getElementById('app');
+            const flash = document.createElement('div');
+            flash.style.cssText = `
+                position: absolute;
+                top: 50%; left: 50%;
+                width: 10px; height: 10px;
+                border-radius: 50%;
+                background: rgba(0,240,255,0.6);
+                transform: translate(-50%, -50%);
+                pointer-events: none;
+                z-index: 10;
+                animation: flashExpand 0.6s ease-out forwards;
+            `;
+            app.appendChild(flash);
+            setTimeout(() => flash.remove(), 600);
+
+            // 跳转到静力触探绘图页面
+            setTimeout(() => {
+                window.location.href = 'jt.html';
+            }, 300);
+        }
+
+        // ========== 打开奥维转换程序 ==========
+        function openOvital() {
+            const btn = event?.target?.closest('.ovital-btn');
+            if (btn) {
+                btn.style.transform = 'scale(0.95)';
+                setTimeout(() => { btn.style.transform = ''; }, 150);
+            }
+
+            const app = document.getElementById('app');
+            const flash = document.createElement('div');
+            flash.style.cssText = `
+                position: absolute;
+                top: 50%; left: 50%;
+                width: 10px; height: 10px;
+                border-radius: 50%;
+                background: rgba(168,85,247,0.6);
+                transform: translate(-50%, -50%);
+                pointer-events: none;
+                z-index: 10;
+                animation: flashExpand 0.6s ease-out forwards;
+            `;
+            app.appendChild(flash);
+            setTimeout(() => flash.remove(), 600);
+
+            // 跳转到奥维转换页面
+            setTimeout(() => {
+                window.location.href = 'aw.html';
+            }, 300);
+        }
+
+        // ========== 打开独立坐标查询系统 ==========
+        function openCoordQuery() {
+            const btn = event?.target?.closest('.coord-btn');
+            if (btn) {
+                btn.style.transform = 'scale(0.95)';
+                setTimeout(() => { btn.style.transform = ''; }, 150);
+            }
+
+            const app = document.getElementById('app');
+            const flash = document.createElement('div');
+            flash.style.cssText = `
+                position: absolute;
+                top: 50%; left: 50%;
+                width: 10px; height: 10px;
+                border-radius: 50%;
+                background: rgba(0,230,118,0.6);
+                transform: translate(-50%, -50%);
+                pointer-events: none;
+                z-index: 10;
+                animation: flashExpand 0.6s ease-out forwards;
+            `;
+            app.appendChild(flash);
+            setTimeout(() => flash.remove(), 600);
+
+            // 跳转到坐标查询系统页面
+            setTimeout(() => {
+                window.location.href = 'zb.html';
+            }, 300);
+        }
+
+        // ========== 打开测量成果处理 ==========
+        function openMeasure() {
+            const btn = event?.target?.closest('.measure-btn');
+            if (btn) {
+                btn.style.transform = 'scale(0.95)';
+                setTimeout(() => { btn.style.transform = ''; }, 150);
+            }
+
+            const app = document.getElementById('app');
+            const flash = document.createElement('div');
+            flash.style.cssText = `
+                position: absolute;
+                top: 50%; left: 50%;
+                width: 10px; height: 10px;
+                border-radius: 50%;
+                background: rgba(255,180,0,0.6);
+                transform: translate(-50%, -50%);
+                pointer-events: none;
+                z-index: 10;
+                animation: flashExpand 0.6s ease-out forwards;
+            `;
+            app.appendChild(flash);
+            setTimeout(() => flash.remove(), 600);
+
+            // 跳转到测量成果处理页面
+            setTimeout(() => {
+                window.location.href = 'cl.html';
+            }, 300);
+        }
+
+        // ========== 导航切换 ==========
+
+        // 添加闪光动画样式
+        const flashStyle = document.createElement('style');
+        flashStyle.textContent = `
+            @keyframes flashExpand {
+                0% { width: 10px; height: 10px; opacity: 0.8; }
+                100% { width: 600px; height: 600px; opacity: 0; }
+            }
+        `;
+        document.head.appendChild(flashStyle);
+
+        function switchNav(el) {
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        // ========== 登录层 Canvas 粒子背景动画 ==========
+        const loginCanvas = document.getElementById('loginBgCanvas');
+        const loginCtx = loginCanvas.getContext('2d');
+        let loginW, loginH;
+        let loginParticlesArr = [];
+        const loginOverlayEl = document.getElementById('loginOverlay');
+
+        function resizeLoginCanvas() {
+            loginW = loginOverlayEl.clientWidth;
+            loginH = loginOverlayEl.clientHeight;
+            const dpr = window.devicePixelRatio || 1;
+            loginCanvas.width = loginW * dpr;
+            loginCanvas.height = loginH * dpr;
+            loginCanvas.style.width = loginW + 'px';
+            loginCanvas.style.height = loginH + 'px';
+            loginCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        class LoginParticle {
+            constructor() {
+                this.reset();
+            }
+            reset() {
+                this.x = Math.random() * loginW;
+                this.y = Math.random() * loginH;
+                this.vx = (Math.random() - 0.5) * 0.3;
+                this.vy = (Math.random() - 0.5) * 0.3;
+                this.size = Math.random() * 1.5 + 0.4;
+                this.opacity = Math.random() * 0.4 + 0.15;
+                this.opacitySpeed = (Math.random() - 0.5) * 0.004;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.opacity += this.opacitySpeed;
+                if (this.opacity <= 0.08 || this.opacity >= 0.6) {
+                    this.opacitySpeed *= -1;
+                }
+                if (this.x < -20) this.x = loginW + 20;
+                if (this.x > loginW + 20) this.x = -20;
+                if (this.y < -20) this.y = loginH + 20;
+                if (this.y > loginH + 20) this.y = -20;
+            }
+            draw() {
+                loginCtx.beginPath();
+                loginCtx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                loginCtx.fillStyle = `rgba(0, 255, 200, ${this.opacity})`;
+                loginCtx.fill();
+
+                const gradient = loginCtx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.size * 3);
+                gradient.addColorStop(0, `rgba(0, 255, 200, ${this.opacity * 0.35})`);
+                gradient.addColorStop(1, 'rgba(0, 255, 200, 0)');
+                loginCtx.beginPath();
+                loginCtx.arc(this.x, this.y, this.size * 3, 0, Math.PI * 2);
+                loginCtx.fillStyle = gradient;
+                loginCtx.fill();
+            }
+        }
+
+        function initLoginParticles() {
+            resizeLoginCanvas();
+            const count = Math.floor((loginW * loginH) / 7000);
+            loginParticlesArr = [];
+            for (let i = 0; i < count; i++) {
+                loginParticlesArr.push(new LoginParticle());
+            }
+        }
+
+        function drawLoginConnections() {
+            const maxDist = 110;
+            for (let i = 0; i < loginParticlesArr.length; i++) {
+                for (let j = i + 1; j < loginParticlesArr.length; j++) {
+                    const dx = loginParticlesArr[i].x - loginParticlesArr[j].x;
+                    const dy = loginParticlesArr[i].y - loginParticlesArr[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < maxDist) {
+                        const opacity = (1 - dist / maxDist) * 0.1;
+                        loginCtx.beginPath();
+                        loginCtx.moveTo(loginParticlesArr[i].x, loginParticlesArr[i].y);
+                        loginCtx.lineTo(loginParticlesArr[j].x, loginParticlesArr[j].y);
+                        loginCtx.strokeStyle = `rgba(0, 255, 200, ${opacity})`;
+                        loginCtx.lineWidth = 0.5;
+                        loginCtx.stroke();
+                    }
+                }
+            }
+        }
+
+        function animateLogin() {
+            if (!loginOverlayEl || loginOverlayEl.style.display === 'none') return;
+            loginCtx.clearRect(0, 0, loginW, loginH);
+            loginParticlesArr.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            drawLoginConnections();
+            requestAnimationFrame(animateLogin);
+        }
+
+        // 登录层上升粒子
+        function createLoginFloatingParticles() {
+            const container = document.getElementById('loginParticles');
+            for (let i = 0; i < 20; i++) {
+                const p = document.createElement('div');
+                p.className = 'login-particle';
+                p.style.left = Math.random() * 100 + '%';
+                p.style.setProperty('--dur', (Math.random() * 6 + 5) + 's');
+                p.style.setProperty('--delay', (Math.random() * 7) + 's');
+                p.style.width = (Math.random() * 2.5 + 1) + 'px';
+                p.style.height = p.style.width;
+                p.style.background = i % 2 === 0 ? '#00ffc8' : '#00d4ff';
+                container.appendChild(p);
+            }
+        }
+
+        function initLoginBg() {
+            initLoginParticles();
+            createLoginFloatingParticles();
+            animateLogin();
+        }
+
+        window.addEventListener('resize', () => {
+            if (loginOverlayEl && loginOverlayEl.style.display !== 'none') {
+                resizeLoginCanvas();
+                const count = Math.floor((loginW * loginH) / 7000);
+                while (loginParticlesArr.length < count) loginParticlesArr.push(new LoginParticle());
+                while (loginParticlesArr.length > count && loginParticlesArr.length > 8) loginParticlesArr.pop();
+            }
+        });
+
+        // 页面加载时启动登录层背景动画
+        initLoginBg();
+
+        // ========== 自动登录检测 ==========
+        function autoLogin() {
+            if (sessionStorage.getItem('gsh_logged_in') === 'true') {
+                isLoggedIn = true;
+                const appEl = document.getElementById('app');
+                const loginOverlay = document.getElementById('loginOverlay');
+                appEl.classList.add('visible');
+                loginOverlay.style.display = 'none';
+                ensureMainInit();
+            }
+        }
+        autoLogin();
+
+        // ========== 初始化 ==========
+        function init() {
+            initParticles();
+            createFloatingParticles();
+            animate();
+        }
+
+        // 延迟初始化：登录成功后才初始化主页动画
+        let mainInitialized = false;
+        function ensureMainInit() {
+            if (!mainInitialized) {
+                mainInitialized = true;
+                init();
+            }
+        }
+    </script>
+</body>
+</html>

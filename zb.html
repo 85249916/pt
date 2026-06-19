@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>独立坐标查询系统</title>
+    <style>
+        :root {
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --cyan: #00f0ff;
+            --purple: #a855f7;
+            --pink: #ec4899;
+            --green: #00e676;
+            --dark: #0a0a1a;
+            --darker: #050510;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            width: 100%; height: 100%; overflow: hidden;
+            background: var(--darker);
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        .app {
+            position: relative;
+            width: 100%; max-width: 100%;
+            height: 100vh; height: 100dvh;
+            margin: 0 auto; overflow: hidden;
+            background: radial-gradient(ellipse at 50% 0%, #0f1035 0%, #08081a 50%, #040410 100%);
+            padding-top: var(--safe-top);
+            padding-bottom: var(--safe-bottom);
+        }
+
+        @media (max-width: 767px) {
+            .app { max-width: 430px; box-shadow: 0 0 80px rgba(0, 240, 255, 0.08); }
+        }
+
+        #bgCanvas {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%; z-index: 0; pointer-events: none;
+        }
+
+        .content {
+            position: relative; z-index: 1;
+            display: flex; flex-direction: column;
+            height: 100%; padding: 16px 20px;
+        }
+
+        .particles {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none; z-index: 0;
+        }
+
+        .particle {
+            position: absolute;
+            width: 2px; height: 2px; border-radius: 50%;
+            background: var(--cyan);
+            animation: floatUp var(--dur) ease-in infinite;
+            animation-delay: var(--delay);
+            opacity: 0;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(100vh) scale(0); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100px) scale(1.5); opacity: 0; }
+        }
+
+        .scanline {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(0,240,255,0.15), transparent);
+            animation: scanDown 3s ease-in-out infinite;
+            pointer-events: none; z-index: 2;
+        }
+
+        @keyframes scanDown {
+            0% { top: 0%; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+
+        .grid-bg {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none; z-index: 0; opacity: 0.03;
+            background-image:
+                linear-gradient(rgba(0,240,255,0.5) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,240,255,0.5) 1px, transparent 1px);
+            background-size: 40px 40px;
+            mask-image: radial-gradient(ellipse at 50% 40%, black 40%, transparent 70%);
+            -webkit-mask-image: radial-gradient(ellipse at 50% 40%, black 40%, transparent 70%);
+        }
+
+        /* 返回按钮 */
+        .back-bar {
+            display: flex; align-items: center;
+            padding: 4px 0 8px;
+        }
+
+        .back-btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 8px 16px; border-radius: 8px;
+            border: 1px solid rgba(0,240,255,0.25);
+            background: linear-gradient(135deg, rgba(0,240,255,0.12), rgba(0,150,255,0.08));
+            color: var(--cyan); cursor: pointer;
+            font-size: 13px; font-weight: 600;
+            transition: all 0.25s; white-space: nowrap;
+        }
+
+        .back-btn:hover {
+            background: linear-gradient(135deg, rgba(0,240,255,0.2), rgba(0,150,255,0.15));
+            border-color: rgba(0,240,255,0.5);
+            box-shadow: 0 0 16px rgba(0,150,255,0.2);
+            transform: translateY(-1px);
+        }
+        .back-btn:active { transform: scale(0.97); }
+
+        /* 头部 */
+        .header {
+            text-align: center; padding: 20px 0 10px;
+        }
+
+        .company-name {
+            font-size: 12px; font-weight: 500;
+            color: rgba(255,255,255,0.5);
+            letter-spacing: 2px;
+            margin-bottom: 6px;
+        }
+
+        .page-title {
+            font-size: 22px; font-weight: 700;
+            background: linear-gradient(135deg, #00e676, #00c89a, #00e676);
+            background-size: 200% auto;
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: titleShine 3s linear infinite;
+            letter-spacing: 1px;
+        }
+
+        @keyframes titleShine {
+            0% { background-position: 0% center; }
+            100% { background-position: 200% center; }
+        }
+
+        .header::after {
+            content: ''; display: block; width: 60px; height: 2px;
+            margin: 12px auto 0;
+            background: linear-gradient(90deg, transparent, rgba(0,230,118,0.5), transparent);
+        }
+
+        /* 卡片 */
+        .card {
+            background: rgba(10,18,36,0.75);
+            border-radius: 16px; padding: 20px;
+            border: 1px solid rgba(255,255,255,0.06);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: 0 4px 24px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.03);
+            margin-bottom: 12px;
+        }
+
+        .card-title {
+            font-size: 15px; font-weight: 600;
+            color: #c0d8f0;
+            margin-bottom: 16px;
+            display: flex; align-items: center; gap: 8px;
+        }
+
+        .card-title::before {
+            content: '';
+            width: 3px; height: 16px;
+            background: linear-gradient(180deg, #00e676, #00c89a);
+            border-radius: 2px;
+            box-shadow: 0 0 8px rgba(0,230,118,0.5);
+        }
+
+        /* 大按钮 */
+        .big-btn {
+            width: 100%;
+            padding: 20px 24px;
+            border-radius: 16px;
+            border: 1px solid rgba(0,230,118,0.2);
+            background: linear-gradient(135deg, rgba(0,230,118,0.08), rgba(0,200,150,0.06));
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex; align-items: center; gap: 14px;
+            text-align: left;
+            color: #fff;
+            position: relative; overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .big-btn::before {
+            content: '';
+            position: absolute; top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0,230,118,0.08), transparent);
+            transition: left 0.5s;
+        }
+
+        .big-btn:hover::before { left: 100%; }
+
+        .big-btn:active {
+            transform: scale(0.97);
+            background: linear-gradient(135deg, rgba(0,230,118,0.15), rgba(0,200,150,0.12));
+            border-color: rgba(0,230,118,0.5);
+            box-shadow: 0 0 30px rgba(0,230,118,0.2);
+        }
+
+        .big-btn-icon {
+            font-size: 36px;
+            flex-shrink: 0;
+            filter: drop-shadow(0 0 6px rgba(0,230,118,0.6));
+        }
+
+        .big-btn-text { flex: 1; }
+
+        .big-btn-title {
+            font-size: 16px; font-weight: 600;
+            background: linear-gradient(135deg, #00e676, #00c89a);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .big-btn-sub {
+            font-size: 11px;
+            color: rgba(255,255,255,0.45);
+            margin-top: 4px;
+            letter-spacing: 1px;
+        }
+
+        /* 绿色主题按钮 */
+        .btn-green {
+            width: 100%; padding: 16px;
+            border: none; border-radius: 14px;
+            background: linear-gradient(135deg, #00c853, #00e676);
+            color: #fff; font-size: 16px; font-weight: 600;
+            cursor: pointer; transition: all 0.3s;
+            box-shadow: 0 4px 20px rgba(0,230,118,0.3);
+            letter-spacing: 1px;
+        }
+
+        .btn-green:active {
+            background: linear-gradient(135deg, #00a844, #00c853);
+            transform: scale(0.97);
+        }
+
+        .btn-green:hover {
+            box-shadow: 0 6px 30px rgba(0,230,118,0.4);
+            transform: translateY(-1px);
+        }
+
+        /* 提示信息 */
+        .hint {
+            text-align: center;
+            font-size: 11px;
+            color: rgba(180,200,230,0.45);
+            padding: 8px 0;
+            letter-spacing: 1px;
+        }
+
+        /* 底部 */
+        footer {
+            text-align: center;
+            font-size: 11px;
+            color: rgba(180,200,230,0.3);
+            padding: 12px 0;
+            margin-top: auto;
+        }
+
+        /* 窄屏 */
+        @media (max-width: 380px) {
+            .back-btn { padding: 6px 12px; font-size: 12px; }
+            .big-btn { padding: 16px 18px; }
+            .big-btn-icon { font-size: 30px; }
+            .page-title { font-size: 19px; }
+        }
+
+        /* PC 端 */
+        @media (min-width: 768px) {
+            .content { max-width: 700px; margin: 0 auto; padding: 24px 40px; }
+            .header { padding: 24px 0 14px; }
+            .page-title { font-size: 26px; }
+            .big-btn { padding: 24px 28px; }
+            .big-btn-icon { font-size: 42px; }
+            .big-btn-title { font-size: 18px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app" id="app">
+        <!-- 网格背景 -->
+        <div class="grid-bg"></div>
+        <!-- 扫描线 -->
+        <div class="scanline"></div>
+        <!-- Canvas 粒子背景 -->
+        <canvas id="bgCanvas"></canvas>
+        <!-- 上升粒子 -->
+        <div class="particles" id="particles"></div>
+
+        <!-- 内容层 -->
+        <div class="content">
+            <!-- 返回按钮 -->
+            <div class="back-bar">
+                <button class="back-btn" onclick="goHome()">🏠 返回主页</button>
+            </div>
+
+            <!-- 头部 -->
+            <div class="header">
+                <div class="company-name">苏州国顺地质钻探工程有限公司</div>
+                <div class="page-title">独立坐标查询系统</div>
+            </div>
+
+            <!-- 功能区域 -->
+            <div class="card">
+                <div class="card-title">📐 坐标转换工具</div>
+
+                <!-- 苏州7参数按钮 -->
+                <button class="big-btn" onclick="openSZ7()">
+                    <span class="big-btn-icon">📍</span>
+                    <span class="big-btn-text">
+                        <div class="big-btn-title">苏州七参数</div>
+                        <div class="big-btn-sub">Suzhou 7-Parameter Transformation</div>
+                    </span>
+                </button>
+
+                <!-- 昆山七参数 -->
+                <button class="big-btn" onclick="open4Param('昆山七参数.html')">
+                    <span class="big-btn-icon">📍</span>
+                    <span class="big-btn-text">
+                        <div class="big-btn-title">昆山七参数</div>
+                        <div class="big-btn-sub">Kunshan 7-Parameter</div>
+                    </span>
+                </button>
+
+                <!-- 吴江七参数 -->
+                <button class="big-btn" onclick="open4Param('吴江七参数.html')">
+                    <span class="big-btn-icon">📍</span>
+                    <span class="big-btn-text">
+                        <div class="big-btn-title">吴江七参数</div>
+                        <div class="big-btn-sub">Wujiang 7-Parameter</div>
+                    </span>
+                </button>
+
+                <!-- 海宁4参 -->
+                <button class="big-btn" onclick="open4Param('海宁4参.html')">
+                    <span class="big-btn-icon">📍</span>
+                    <span class="big-btn-text">
+                        <div class="big-btn-title">海宁四参数</div>
+                        <div class="big-btn-sub">Haining 4-Parameter</div>
+                    </span>
+                </button>
+
+                <!-- 乍浦4参 -->
+                <button class="big-btn" onclick="open4Param('乍浦4参.html')">
+                    <span class="big-btn-icon">📍</span>
+                    <span class="big-btn-text">
+                        <div class="big-btn-title">乍浦四参数</div>
+                        <div class="big-btn-sub">Zhapu 4-Parameter</div>
+                    </span>
+                </button>
+
+                <!-- 海盐4参 -->
+                <button class="big-btn" onclick="open4Param('海盐4参.html')">
+                    <span class="big-btn-icon">📍</span>
+                    <span class="big-btn-text">
+                        <div class="big-btn-title">海盐四参数</div>
+                        <div class="big-btn-sub">Haiyan 4-Parameter</div>
+                    </span>
+                </button>
+
+                <!-- 嘉善4参 -->
+                <button class="big-btn" onclick="open4Param('嘉善4参.html')">
+                    <span class="big-btn-icon">📍</span>
+                    <span class="big-btn-text">
+                        <div class="big-btn-title">嘉善四参数</div>
+                        <div class="big-btn-sub">Jiashan 4-Parameter</div>
+                    </span>
+                </button>
+
+                <!-- 平湖4参 -->
+                <button class="big-btn" onclick="open4Param('平湖4参.html')">
+                    <span class="big-btn-icon">📍</span>
+                    <span class="big-btn-text">
+                        <div class="big-btn-title">平湖四参数</div>
+                        <div class="big-btn-sub">Pinghu 4-Parameter</div>
+                    </span>
+                </button>
+
+                <!-- 桐乡4参 -->
+                <button class="big-btn" onclick="open4Param('桐乡4参.html')">
+                    <span class="big-btn-icon">📍</span>
+                    <span class="big-btn-text">
+                        <div class="big-btn-title">桐乡四参数</div>
+                        <div class="big-btn-sub">Tongxiang 4-Parameter</div>
+                    </span>
+                </button>
+            </div>
+
+            <!-- 提示 -->
+            <div class="hint">💡 选择对应区域的四参数进行坐标转换</div>
+
+            <!-- 底部 -->
+            <footer>Coordinate Query System v1.0</footer>
+        </div>
+    </div>
+
+    <script>
+        // ========== Canvas 粒子背景 ==========
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let particles = [];
+
+        function resizeCanvas() {
+            const app = document.getElementById('app');
+            width = app.clientWidth;
+            height = app.clientHeight;
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            canvas.style.width = width + 'px';
+            canvas.style.height = height + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        class Particle {
+            constructor() { this.reset(); }
+            reset() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.vx = (Math.random() - 0.5) * 0.4;
+                this.vy = (Math.random() - 0.5) * 0.4;
+                this.size = Math.random() * 1.8 + 0.5;
+                this.opacity = Math.random() * 0.5 + 0.2;
+                this.opacitySpeed = (Math.random() - 0.5) * 0.005;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.opacity += this.opacitySpeed;
+                if (this.opacity <= 0.1 || this.opacity >= 0.8) this.opacitySpeed *= -1;
+                if (this.x < -20) this.x = width + 20;
+                if (this.x > width + 20) this.x = -20;
+                if (this.y < -20) this.y = height + 20;
+                if (this.y > height + 20) this.y = -20;
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(0, 240, 255, ${this.opacity})`;
+                ctx.fill();
+                const gradient = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.size * 3);
+                gradient.addColorStop(0, `rgba(0, 240, 255, ${this.opacity * 0.4})`);
+                gradient.addColorStop(1, 'rgba(0, 240, 255, 0)');
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size * 3, 0, Math.PI * 2);
+                ctx.fillStyle = gradient;
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            resizeCanvas();
+            const count = Math.floor((width * height) / 8000);
+            particles = [];
+            for (let i = 0; i < count; i++) particles.push(new Particle());
+        }
+
+        function drawConnections() {
+            const maxDist = 120;
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < maxDist) {
+                        const opacity = (1 - dist / maxDist) * 0.12;
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.strokeStyle = `rgba(0, 240, 255, ${opacity})`;
+                        ctx.lineWidth = 0.5;
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            particles.forEach(p => { p.update(); p.draw(); });
+            drawConnections();
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            const count = Math.floor((width * height) / 8000);
+            while (particles.length < count) particles.push(new Particle());
+            while (particles.length > count && particles.length > 10) particles.pop();
+        });
+
+        // ========== 上升粒子 ==========
+        function createFloatingParticles() {
+            const container = document.getElementById('particles');
+            for (let i = 0; i < 25; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                p.style.left = Math.random() * 100 + '%';
+                p.style.setProperty('--dur', (Math.random() * 6 + 4) + 's');
+                p.style.setProperty('--delay', (Math.random() * 6) + 's');
+                p.style.width = (Math.random() * 3 + 1) + 'px';
+                p.style.height = p.style.width;
+                p.style.background = i % 3 === 0 ? '#a855f7' : i % 3 === 1 ? '#ec4899' : '#00f0ff';
+                container.appendChild(p);
+            }
+        }
+
+        // ========== 返回主页 ==========
+        function goHome() {
+            window.location.href = 'index.html';
+        }
+
+        // ========== 打开苏州7参数 ==========
+        function openSZ7() {
+            const btn = event?.target?.closest('.big-btn');
+            if (btn) {
+                btn.style.transform = 'scale(0.95)';
+                setTimeout(() => { btn.style.transform = ''; }, 150);
+            }
+
+            // 闪光效果
+            const app = document.getElementById('app');
+            const flash = document.createElement('div');
+            flash.style.cssText = `
+                position: absolute; top: 50%; left: 50%;
+                width: 10px; height: 10px; border-radius: 50%;
+                background: rgba(0,230,118,0.6);
+                transform: translate(-50%, -50%);
+                pointer-events: none; z-index: 10;
+                animation: flashAnim 0.6s ease-out forwards;
+            `;
+            app.appendChild(flash);
+            setTimeout(() => flash.remove(), 600);
+
+            setTimeout(() => {
+                window.location.href = '苏州七参数.html';
+            }, 300);
+        }
+
+        // ========== 打开4参数页面 ==========
+        function open4Param(page) {
+            const btn = event?.target?.closest('.big-btn');
+            if (btn) {
+                btn.style.transform = 'scale(0.95)';
+                setTimeout(() => { btn.style.transform = ''; }, 150);
+            }
+
+            const app = document.getElementById('app');
+            const flash = document.createElement('div');
+            flash.style.cssText = `
+                position: absolute; top: 50%; left: 50%;
+                width: 10px; height: 10px; border-radius: 50%;
+                background: rgba(0,230,118,0.6);
+                transform: translate(-50%, -50%);
+                pointer-events: none; z-index: 10;
+                animation: flashAnim 0.6s ease-out forwards;
+            `;
+            app.appendChild(flash);
+            setTimeout(() => flash.remove(), 600);
+
+            setTimeout(() => {
+                window.location.href = page;
+            }, 300);
+        }
+
+        // 添加闪光动画
+        const flashStyle = document.createElement('style');
+        flashStyle.textContent = `
+            @keyframes flashAnim {
+                0% { width: 10px; height: 10px; opacity: 0.8; }
+                100% { width: 600px; height: 600px; opacity: 0; }
+            }
+        `;
+        document.head.appendChild(flashStyle);
+
+        // ========== 初始化 ==========
+        function init() {
+            initParticles();
+            createFloatingParticles();
+            animate();
+        }
+        init();
+    </script>
+</body>
+</html>

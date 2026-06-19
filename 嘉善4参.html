@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>嘉善独立4参</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f5f5f5;
+            padding: 12px;
+        }
+        .container { max-width: 100%; margin: 0 auto; }
+        .info-card {
+            background: #fff;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+        }
+        .info-card h2 { font-size: 18px; color: #333; margin-bottom: 6px; }
+        .info-card p { font-size: 13px; color: #666; line-height: 1.6; }
+        .params-grid { display: flex; flex-direction: column; gap: 12px; }
+        .param-section {
+            background: #fff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+        }
+        .section-header {
+            background: linear-gradient(135deg, #f0c674 0%, #e5b85c 100%);
+            padding: 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .section-header h3 { font-size: 15px; color: #333; font-weight: 500; }
+        .header-actions { display: flex; gap: 12px; }
+        .header-actions span { font-size: 13px; color: #333; cursor: pointer; }
+        .section-title {
+            padding: 12px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .section-title span { font-size: 14px; color: #333; }
+        .toggle-switch {
+            width: 44px;
+            height: 24px;
+            background: #52c41a;
+            border-radius: 12px;
+            position: relative;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: #fff;
+            border-radius: 50%;
+            top: 2px;
+            right: 2px;
+            transition: all 0.2s;
+        }
+        .toggle-switch.off { background: #d9d9d9; }
+        .toggle-switch.off::after { left: 2px; right: auto; }
+        .param-list { padding: 0; }
+        .param-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px;
+            border-bottom: 1px solid #f5f5f5;
+        }
+        .param-item:last-child { border-bottom: none; }
+        .param-item:nth-child(odd) { background: #fafafa; }
+        .param-name { font-size: 13px; color: #666; flex-shrink: 0; margin-right: 8px; }
+        .param-value { font-size: 12px; color: #333; font-family: "SF Mono", Monaco, monospace; text-align: right; word-break: break-all; }
+        .hint {
+            padding: 8px 14px;
+            background: #fffbe6;
+            border-left: 3px solid #faad14;
+            font-size: 12px;
+            color: #666;
+        }
+        .hint a { color: #52c41a; text-decoration: none; }
+        .footer-toggle {
+            padding: 12px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid #f0f0f0;
+        }
+        @media (min-width: 768px) {
+            body { padding: 20px; }
+            .container { max-width: 1200px; }
+            .params-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+            .info-card { padding: 20px 30px; margin-bottom: 20px; }
+            .info-card h2 { font-size: 20px; }
+            .section-header { padding: 12px 20px; }
+            .section-header h3 { font-size: 16px; }
+            .section-title { padding: 15px 20px; }
+            .param-item { padding: 12px 20px; }
+            .param-value { font-size: 14px; }
+            .param-name { font-size: 14px; }
+            .hint { padding: 10px 20px; font-size: 13px; }
+            .footer-toggle { padding: 15px 20px; }
+        }
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 14px;
+            color: #1890ff;
+            cursor: pointer;
+            margin-bottom: 8px;
+            user-select: none;
+        }
+        .back-btn:hover { color: #40a9ff; }
+        .back-arrow-icon { font-size: 16px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="info-card">
+            <div class="back-btn" onclick="window.location.href='index.html'">
+                <span class="back-arrow-icon">‹</span>返回
+            </div>
+            <h2>嘉善独立4参</h2>
+            <p>椭球北京54<br>中央子午线120.54</p>
+        </div>
+        <div class="params-grid">
+            <div class="param-section">
+                <div class="section-header">
+                    <h3>&lt; 使用四参数</h3>
+                    <div class="header-actions"><span>扫描</span><span>分享</span></div>
+                </div>
+                <div class="section-title">
+                    <span>四参数</span>
+                    <div class="toggle-switch"></div>
+                </div>
+                <div class="hint"><span>💡</span> 默认手动输入，还可以<a href="#">坐标计算</a></div>
+                <div class="param-list">
+                    <div class="param-item"><span class="param-name">北偏移</span><span class="param-value">-3514.4574561726777</span></div>
+                    <div class="param-item"><span class="param-name">东偏移</span><span class="param-value">-386514.5106320648</span></div>
+                    <div class="param-item"><span class="param-name">旋转角</span><span class="param-value">-0:27:38.1621</span></div>
+                    <div class="param-item"><span class="param-name">比例尺</span><span class="param-value">0.999983864097673</span></div>
+                    <div class="param-item"><span class="param-name">北原点</span><span class="param-value">0</span></div>
+                    <div class="param-item"><span class="param-name">东原点</span><span class="param-value">0</span></div>
+                </div>
+                <div class="footer-toggle">
+                    <span class="param-name">兼容mobile 3.0 参数</span>
+                    <div class="toggle-switch off"></div>
+                </div>
+            </div>
+            <div class="param-section">
+                <div class="section-header">
+                    <h3>&lt; 使用高程拟合参数</h3>
+                    <div class="header-actions"><span>扫描</span><span>分享</span></div>
+                </div>
+                <div class="section-title">
+                    <span>高程拟合参数</span>
+                    <div class="toggle-switch"></div>
+                </div>
+                <div class="param-list">
+                    <div class="param-item"><span class="param-name">A0</span><span class="param-value">-98.50720070633056</span></div>
+                    <div class="param-item"><span class="param-name">A1</span><span class="param-value">-0.0000114131485887</span></div>
+                    <div class="param-item"><span class="param-name">A2</span><span class="param-value">0.00003585335331381</span></div>
+                    <div class="param-item"><span class="param-name">A3</span><span class="param-value">-0.00000000000021493</span></div>
+                    <div class="param-item"><span class="param-name">A4</span><span class="param-value">-0.00000000000889015</span></div>
+                    <div class="param-item"><span class="param-name">A5</span><span class="param-value">-0.0000000000507216</span></div>
+                    <div class="param-item"><span class="param-name">X0</span><span class="param-value">3422325.8105714284</span></div>
+                    <div class="param-item"><span class="param-name">Y0</span><span class="param-value">85407.98257142857</span></div>
+                </div>
+                <div class="footer-toggle">
+                    <span class="param-name">兼容mobile 3.0 参数</span>
+                    <div class="toggle-switch off"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

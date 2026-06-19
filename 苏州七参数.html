@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>苏州七参数</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f5f5f5;
+            padding: 12px;
+        }
+        .container { max-width: 100%; margin: 0 auto; }
+        .card {
+            background: #fff;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+        }
+        .card-header {
+            padding: 14px 16px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .card-title {
+            font-size: 16px;
+            font-weight: 500;
+            color: #333;
+        }
+        .param-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            border-bottom: 1px solid #f5f5f5;
+        }
+        .param-item:last-child { border-bottom: none; }
+        .param-item:nth-child(even) { background: #fafafa; }
+        .param-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            color: #333;
+        }
+        .param-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+        .icon-yellow { background: #ffd93d; color: #333; }
+        .icon-gray { background: #d9d9d9; color: #666; }
+        .param-value {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: #666;
+        }
+        .param-value .arrow {
+            color: #ccc;
+            font-size: 12px;
+        }
+        .btn-get {
+            background: #ffd93d;
+            color: #333;
+            border: none;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .toggle-switch {
+            width: 44px;
+            height: 24px;
+            background: #d9d9d9;
+            border-radius: 12px;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .toggle-switch.on {
+            background: #ffd93d;
+        }
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: #fff;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: all 0.2s;
+        }
+        .toggle-switch.on::after {
+            left: 22px;
+        }
+        .section-title {
+            padding: 12px 16px;
+            font-size: 15px;
+            font-weight: 500;
+            color: #333;
+            text-align: center;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .back-arrow {
+            position: absolute;
+            left: 16px;
+            font-size: 18px;
+            color: #666;
+        }
+        .header-with-back {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 16px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .unit {
+            font-size: 12px;
+            color: #999;
+            margin-left: 4px;
+        }
+        @media (min-width: 768px) {
+            body { padding: 20px; }
+            .container { max-width: 600px; margin: 0 auto; }
+            .card { margin-bottom: 16px; }
+        }
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 14px;
+            color: #1890ff;
+            cursor: pointer;
+            padding: 8px 0;
+            user-select: none;
+        }
+        .back-btn:hover { color: #40a9ff; }
+        .back-arrow-icon { font-size: 16px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="back-btn" onclick="window.location.href='index.html'">
+            <span class="back-arrow-icon">‹</span>返回
+        </div>
+        <!-- 坐标系统 -->
+        <div class="card">
+            <div class="param-item">
+                <span class="param-label">坐标系统</span>
+                <span class="param-value">苏州<span class="arrow">›</span></span>
+            </div>
+        </div>
+
+        <!-- 主要参数 -->
+        <div class="card">
+            <div class="param-item">
+                <span class="param-label">
+                    <span class="param-icon icon-yellow">⚙</span>
+                    椭球参数
+                </span>
+                <span class="param-value">BeiJing54<span class="arrow">›</span></span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">
+                    <span class="param-icon icon-yellow">⚙</span>
+                    投影参数
+                </span>
+                <span class="param-value">高斯投影<span class="arrow">›</span></span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">
+                    <span class="param-icon icon-yellow">⚙</span>
+                    中央子午线
+                </span>
+                <span class="param-value">
+                    120.35000000
+                    <button class="btn-get">获取</button>
+                </span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">
+                    <span class="param-icon icon-yellow">⚙</span>
+                    七参数
+                </span>
+                <span class="param-value"><span class="arrow">›</span></span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">
+                    <span class="param-icon icon-gray">⚙</span>
+                    四参数/水平平差参数
+                </span>
+                <span class="param-value"><span class="arrow">›</span></span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">
+                    <span class="param-icon icon-gray">⚙</span>
+                    高程拟合参数
+                </span>
+                <span class="param-value"><span class="arrow">›</span></span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">
+                    <span class="param-icon icon-gray">⚙</span>
+                    垂直平差参数
+                </span>
+                <span class="param-value"><span class="arrow">›</span></span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">
+                    <span class="param-icon icon-gray">⚙</span>
+                    大地水准参数
+                </span>
+                <span class="param-value"><span class="arrow">›</span></span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">
+                    <span class="param-icon icon-gray">⚙</span>
+                    平移参数
+                </span>
+                <span class="param-value"><span class="arrow">›</span></span>
+            </div>
+        </div>
+
+        <!-- 投影参数详情 -->
+        <div class="card">
+            <div class="header-with-back">
+                <span class="back-arrow">‹</span>
+                <span class="card-title">投影参数</span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">投影方式</span>
+                <span class="param-value">高斯投影<span class="arrow">›</span></span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">椭球膨胀</span>
+                <span class="param-value">平均曲率半径法<span class="arrow">›</span></span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">中央子午线</span>
+                <span class="param-value">
+                    120.35000000
+                    <button class="btn-get">获取</button>
+                </span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">原点纬度</span>
+                <span class="param-value">0.00000000</span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">北向常数</span>
+                <span class="param-value">-3421129.000</span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">东向常数</span>
+                <span class="param-value">50805.000</span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">尺度比</span>
+                <span class="param-value">1.0</span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">投影高</span>
+                <span class="param-value">0.0</span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">平均纬度</span>
+                <span class="param-value">0.00000000</span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">兼容工程之星投影高算法</span>
+                <div class="toggle-switch"></div>
+            </div>
+            <div class="param-item">
+                <span class="param-label">显示带号</span>
+                <div class="toggle-switch"></div>
+            </div>
+        </div>
+
+        <!-- 七参数详情 -->
+        <div class="card">
+            <div class="header-with-back">
+                <span class="back-arrow">‹</span>
+                <span class="card-title">七参数</span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">启用</span>
+                <div class="toggle-switch on"></div>
+            </div>
+            <div class="param-item">
+                <span class="param-label">模型</span>
+                <span class="param-value">布尔莎模型<span class="arrow">›</span></span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">△X</span>
+                <span class="param-value">148.309<span class="unit">m</span></span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">△Y</span>
+                <span class="param-value">218.731<span class="unit">m</span></span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">△Z</span>
+                <span class="param-value">86.562<span class="unit">m</span></span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">△α（秒）</span>
+                <span class="param-value">-1.49779</span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">△β（秒）</span>
+                <span class="param-value">4.016604</span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">△γ（秒）</span>
+                <span class="param-value">-3.591758</span>
+            </div>
+            <div class="param-item">
+                <span class="param-label">比例尺（ppm）</span>
+                <span class="param-value">-6.44782521</span>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
